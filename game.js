@@ -305,7 +305,21 @@ class TutorialController {
       document.getElementById('prepOverlay').classList.add('hidden');
     }
 
+    const tEl = document.querySelector(step.target);
+    this.scrollTargetIntoView(tEl);
     this.updateHighlight();
+  }
+
+  scrollTargetIntoView(el) {
+    if (!el) return;
+    const container = el.closest('#ticketRail, #stationBar');
+    if (!container) return;
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    if (eRect.left < cRect.left + 8 || eRect.right > cRect.right - 8) {
+      const targetLeft = container.scrollLeft + (eRect.left - cRect.left) - (cRect.width / 2 - eRect.width / 2);
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
   }
 
   keyLabel(kName) {
@@ -404,24 +418,48 @@ class TutorialController {
     }
 
     const rect = el.getBoundingClientRect();
-    const offScreen = rect.right < 0 || rect.left > window.innerWidth || rect.bottom < 0 || rect.top > window.innerHeight;
+    const offScreen = rect.right < 4 || rect.left > window.innerWidth - 4 || rect.bottom < 4 || rect.top > window.innerHeight - 4;
     if (offScreen) {
       ring.style.display = 'none';
       arrow.style.display = 'none';
       edge.classList.remove('hidden');
+      edge.textContent = rect.left < 4 ? '⬅' : '➜';
+      edge.style.left = rect.left < 4 ? '8px' : 'auto';
+      edge.style.right = rect.left < 4 ? 'auto' : '8px';
       return;
     }
 
     edge.classList.add('hidden');
     ring.style.display = 'block';
     arrow.style.display = 'block';
-    ring.style.left = `${rect.left - 4}px`;
-    ring.style.top = `${rect.top - 4}px`;
-    ring.style.width = `${rect.width + 8}px`;
-    ring.style.height = `${rect.height + 8}px`;
 
-    arrow.style.left = `${rect.left + rect.width / 2}px`;
-    arrow.style.top = `${Math.max(8, rect.top - 36)}px`;
+    const short = window.innerHeight < 540;
+    const card = document.getElementById('tutorialCard');
+    if (card && short) {
+      const targetCenterX = rect.left + rect.width / 2;
+      card.classList.toggle('tut-right', targetCenterX < window.innerWidth * 0.52);
+    } else if (card) {
+      card.classList.remove('tut-right');
+    }
+
+    const pad = short ? 2 : 4;
+    const left = Math.max(2, rect.left - pad);
+    const top = Math.max(2, rect.top - pad);
+    const width = Math.min(window.innerWidth - left - 2, rect.width + pad * 2);
+    const height = Math.min(window.innerHeight - top - 2, rect.height + pad * 2);
+    ring.style.left = left + 'px';
+    ring.style.top = top + 'px';
+    ring.style.width = Math.max(12, width) + 'px';
+    ring.style.height = Math.max(12, height) + 'px';
+
+    arrow.style.left = Math.max(16, Math.min(window.innerWidth - 16, rect.left + rect.width / 2)) + 'px';
+    if (rect.top < (short ? 26 : 38)) {
+      arrow.textContent = '▲';
+      arrow.style.top = Math.min(window.innerHeight - 28, rect.bottom + 2) + 'px';
+    } else {
+      arrow.textContent = '▼';
+      arrow.style.top = Math.max(4, rect.top - (short ? 22 : 34)) + 'px';
+    }
   }
 
   finish(completed) {
@@ -998,11 +1036,17 @@ class SpaceNoodleGame {
 
     window.addEventListener('pointerup', (e) => {
       if (this.dragTopping) {
-        if (e.clientY > this.h * 0.42 && e.clientY < this.h * 0.78) {
+        const minY = this.h < 540 ? 86 : this.h * 0.42;
+        const maxY = this.h < 540 ? this.h - 84 : this.h * 0.78;
+        if (e.clientY > minY && e.clientY < maxY) {
           this.addTopping(this.dragTopping.id);
         }
         this.dragTopping = null;
       }
+    });
+
+    window.addEventListener('pointercancel', () => {
+      this.dragTopping = null;
     });
 
     // Live keycap illumination for tutorial
@@ -1559,10 +1603,11 @@ class SpaceNoodleGame {
     score += Math.round(donenessObj.score * 0.21) + speedBonus + streakBonus + cleanPenalty;
     score = Math.max(0, Math.min(100, score));
     if (!this.tutorial.active && Math.random() < 0.32 && this.spills.length < 4) {
+      const sl = this.getSceneLayout();
       this.spills.push({
         x: this.w * (0.28 + Math.random() * 0.44),
-        y: this.h * (0.58 + Math.random() * 0.08),
-        r: 18 + Math.random() * 8
+        y: sl.short ? sl.counterY + 8 + Math.random() * 12 : this.h * (0.58 + Math.random() * 0.08),
+        r: sl.short ? 12 + Math.random() * 5 : 18 + Math.random() * 8
       });
       this.recalcCleanliness();
     }
@@ -1817,6 +1862,47 @@ class SpaceNoodleGame {
     this.updateHUD();
   }
 
+  getSceneLayout() {
+    const short = this.h < 540;
+    if (!short) {
+      return {
+        short: false,
+        counterY: this.h * 0.56,
+        customerY: this.h * 0.53,
+        floaterY: this.h * 0.44,
+        charScale: 1,
+        bowlX: this.w * 0.5,
+        bowlY: this.h * 0.65,
+        bowlScale: 1,
+        ringX: this.w * 0.24,
+        ringY: this.h * 0.64,
+        ringR: 42,
+        botY: this.h * 0.54,
+        catY: this.h * 0.55
+      };
+    }
+    const topSafe = 90;
+    const bottomSafe = this.h - 86;
+    const bandH = Math.max(85, bottomSafe - topSafe);
+    const counterY = Math.round(topSafe + bandH * 0.58);
+    const scale = Math.max(0.5, Math.min(0.84, this.h / 460));
+    return {
+      short: true,
+      counterY,
+      customerY: counterY - 4,
+      floaterY: counterY - Math.round(bandH * 0.14),
+      charScale: scale,
+      bowlX: this.w * 0.5,
+      bowlY: Math.min(bottomSafe - 28, counterY + Math.round(8 * scale)),
+      bowlScale: Math.max(0.46, Math.min(0.76, scale * 0.85)),
+      ringX: Math.max(44, this.w * 0.14),
+      ringY: Math.min(bottomSafe - 26, Math.max(topSafe + 26, counterY - 8)),
+      ringR: Math.max(21, Math.round(28 * scale)),
+      botY: counterY - 2,
+      catY: counterY - 2
+    };
+  }
+
   getSeatX(seat) {
     const spacing = Math.min(240, this.w * 0.25);
     return this.w * 0.5 + (seat - 1) * spacing;
@@ -1850,11 +1936,12 @@ class SpaceNoodleGame {
 
     const density = this.isLowGraphics() ? 0.25 : GLOW_SETTINGS.particleDensity;
     if (!this.settings.reduceMotion && Math.random() < 0.16 * density) {
+      const sl = this.getSceneLayout();
       this.steamParticles.push({
-        x: this.w * 0.5 + (Math.random() - 0.5) * 34,
-        y: this.h * 0.61,
-        vy: -24 - Math.random() * 18,
-        r: 5 + Math.random() * 6,
+        x: sl.bowlX + (Math.random() - 0.5) * 34 * sl.bowlScale,
+        y: sl.bowlY - 8 * sl.bowlScale,
+        vy: (-24 - Math.random() * 18) * sl.bowlScale,
+        r: (5 + Math.random() * 6) * sl.bowlScale,
         life: 1.4,
         maxLife: 1.4
       });
@@ -2084,7 +2171,8 @@ class SpaceNoodleGame {
   drawDinerInterior(ctx) {
     ctx.strokeStyle = PALETTE.woodDark;
     ctx.lineWidth = 10;
-    ctx.strokeRect(18, 18, this.w - 36, this.h * 0.56);
+    const dLayout = this.getSceneLayout();
+    ctx.strokeRect(18, 18, this.w - 36, dLayout.counterY);
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -2094,7 +2182,7 @@ class SpaceNoodleGame {
     ctx.fillText('NEBULA NOODLES • OPEN', 36, 52);
     ctx.restore();
 
-    const counterY = this.h * 0.56;
+    const counterY = dLayout.counterY;
     const cGrad = ctx.createLinearGradient(0, counterY, 0, this.h);
     cGrad.addColorStop(0, PALETTE.woodLight);
     cGrad.addColorStop(0.18, PALETTE.woodDark);
@@ -2190,12 +2278,13 @@ class SpaceNoodleGame {
       const breathe = this.settings.reduceMotion ? 1 : 1 + Math.sin(this.time * 3.2 + c.id) * 0.03;
       const scaleY = (0.82 + 0.18 * c.arriveAnim) * breathe;
       const scaleX = (1.12 - 0.12 * c.arriveAnim) / breathe;
-      const y = this.h * (isFloater ? 0.44 : 0.53) + bob;
+      const cLayout = this.getSceneLayout();
+      const y = (isFloater ? cLayout.floaterY : cLayout.customerY) + bob;
       const blink = Math.sin(this.time * 2.4 + c.id * 3.7) > 0.95;
 
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(scaleX, scaleY);
+      ctx.scale(scaleX * cLayout.charScale, scaleY * cLayout.charScale);
 
       // Shy Whisperers turn translucent unless lights are dimmed
       if (sp.silhouette === 'ghost' && !this.lightsDim) {
@@ -2510,8 +2599,13 @@ class SpaceNoodleGame {
 
   drawCounterAndBowl(ctx) {
     if (this.state !== 'service') return;
-    const bx = this.w * 0.5;
-    const by = this.h * 0.65;
+    const bLayout = this.getSceneLayout();
+    const bx = bLayout.bowlX;
+    const by = bLayout.bowlY;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(bLayout.bowlScale, bLayout.bowlScale);
+    ctx.translate(-bx, -by);
 
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath();
@@ -2565,12 +2659,13 @@ class SpaceNoodleGame {
     if (this.bowl.brothId && temp?.steam) {
       this.steamParticles.forEach((p) => {
         const alpha = (p.life / p.maxLife) * 0.35;
-        ctx.fillStyle = `rgba(246, 231, 200, ${alpha})`;
+        ctx.fillStyle = 'rgba(246, 231, 200, ' + alpha + ')';
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       });
     }
+    ctx.restore();
   }
 
   drawSpillsAndOrbs(ctx) {
@@ -2600,10 +2695,12 @@ class SpaceNoodleGame {
 
   drawSousBot(ctx) {
     if (this.state !== 'service' || (this.upgrades.sousBot < 1 && this.botBuffTimer <= 0)) return;
-    const bx = this.w * 0.14;
-    const by = this.h * 0.54 + Math.sin(this.time * 4) * 3;
+    const sl = this.getSceneLayout();
+    const bx = this.w * (sl.short ? 0.08 : 0.14);
+    const by = sl.botY + Math.sin(this.time * 4) * 3;
     ctx.save();
     ctx.translate(bx, by);
+    ctx.scale(sl.charScale, sl.charScale);
     ctx.fillStyle = PALETTE.sky;
     ctx.beginPath();
     ctx.arc(0, 0, 22, 0, Math.PI * 2);
@@ -2688,10 +2785,12 @@ class SpaceNoodleGame {
 
   drawMeowtron(ctx) {
     if (this.state !== 'service' || !this.meowtronVisible) return;
-    const mx = this.w * 0.87;
-    const my = this.h * 0.55;
+    const sl = this.getSceneLayout();
+    const mx = this.w * (sl.short ? 0.91 : 0.87);
+    const my = sl.catY;
     ctx.save();
     ctx.translate(mx, my);
+    ctx.scale(sl.charScale, sl.charScale);
     // Body
     ctx.fillStyle = '#f6e7c8';
     ctx.beginPath();
@@ -2722,9 +2821,10 @@ class SpaceNoodleGame {
 
   drawNoodleMiniGame(ctx) {
     if (!this.noodleCooker.active) return;
-    const cx = this.w * 0.24;
-    const cy = this.h * 0.64;
-    const r = 42;
+    const nl = this.getSceneLayout();
+    const cx = nl.ringX;
+    const cy = nl.ringY;
+    const r = nl.ringR;
 
     ctx.fillStyle = 'rgba(15, 16, 48, 0.85)';
     ctx.beginPath();
