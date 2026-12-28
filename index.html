@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Space Noodle Shop — Nebula Noodles</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Space Noodle Shop Game Canvas"></canvas>
+
+    <!-- HUD (Service Phase) -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-pill" id="hudDay">Day 1</div>
+        <div class="hud-pill" id="hudClock">08:00</div>
+        <div class="hud-pill hud-credits" id="hudCredits">◈ 50</div>
+        <div class="hud-pill" id="hudStars">★ 2.0</div>
+        <div class="hud-pill" id="hudRent">Rent in 6d</div>
+      </div>
+      <div class="hud-right">
+        <button class="hud-btn" id="btnMute" title="Toggle Audio">🔊</button>
+        <button class="hud-btn" id="btnLights" title="Dim Lights">💡</button>
+        <button class="hud-btn" id="btnFullscreen" title="Fullscreen">⛶</button>
+      </div>
+    </div>
+
+    <!-- Ticket Rail (Top Center) -->
+    <div id="ticketRail" class="hidden" aria-label="Order Tickets"></div>
+
+    <!-- Interactive Counter Controls (Bottom Overlay) -->
+    <div id="stationBar" class="hidden">
+      <!-- Broth & Temp -->
+      <section class="station-card" id="stationBroth">
+        <div class="station-title">1. Broth & Temp</div>
+        <div class="btn-row" id="brothButtons"></div>
+        <div class="temp-row">
+          <button class="mini-btn" id="btnTempDown" aria-label="Cooler">❄</button>
+          <span class="temp-label" id="tempReadout">Warm</span>
+          <button class="mini-btn" id="btnTempUp" aria-label="Hotter">🔥</button>
+        </div>
+      </section>
+
+      <!-- Noodle Cooker -->
+      <section class="station-card" id="stationNoodle">
+        <div class="station-title">2. Noodles <span class="key-hint" data-key="lift"></span></div>
+        <div class="btn-row" id="noodleButtons"></div>
+        <button class="action-btn" id="btnCookLift">Cook / Lift</button>
+      </section>
+
+      <!-- Toppings -->
+      <section class="station-card station-wide" id="stationToppings">
+        <div class="station-title">3. Toppings (Tap or Drag)</div>
+        <div class="btn-row" id="toppingButtons"></div>
+      </section>
+
+      <!-- Spice & Serve -->
+      <section class="station-card" id="stationServe">
+        <div class="station-title">4. Spice & Serve</div>
+        <div class="spice-row">
+          <button class="mini-btn" id="btnSpiceDown" aria-label="Less Spice">−</button>
+          <span class="spice-label" id="spiceReadout">🌶 0</span>
+          <button class="mini-btn" id="btnSpiceUp" aria-label="More Spice">+</button>
+        </div>
+        <div class="serve-row">
+          <button class="secondary-btn" id="btnTrash" title="Discard Bowl">🗑</button>
+          <button class="serve-btn" id="btnServe">Serve <span class="key-hint" data-key="serve"></span></button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="mainMenu" class="overlay">
+      <div class="menu-card">
+        <div class="menu-badge">UNCLE LADLE'S</div>
+        <h1 class="menu-title">NEBULA NOODLES</h1>
+        <p class="menu-sub">Space Noodle Shop</p>
+        <div class="menu-buttons">
+          <button class="primary-btn" id="btnNewGame">New Game</button>
+          <button class="menu-btn" id="btnContinue" disabled>Continue</button>
+          <button class="menu-btn" id="btnHowToPlay">How to Play</button>
+          <button class="menu-btn" id="btnAlmanac">Almanac</button>
+          <button class="menu-btn" id="btnSettings">Settings</button>
+          <button class="menu-btn" id="btnCredits">Credits</button>
+        </div>
+        <p class="content-note">Cozy sci-fi comedy. Relaxed Mode available.</p>
+      </div>
+    </div>
+
+    <!-- Receipt / End-of-Day Overlay -->
+    <div id="receiptOverlay" class="overlay hidden">
+      <div class="paper-card">
+        <h2>End of Day <span id="recDay">1</span></h2>
+        <div class="receipt-lines" id="receiptLines"></div>
+        <div class="receipt-actions">
+          <button class="primary-btn" id="btnNextDay">Next Day</button>
+          <button class="menu-btn" id="btnBackMenu">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Modal (Credits / Stage 1 Placeholders) -->
+    <div id="infoOverlay" class="overlay hidden">
+      <div class="paper-card">
+        <h2 id="infoTitle">Info</h2>
+        <div id="infoBody" class="info-body"></div>
+        <button class="primary-btn" id="btnCloseInfo">Close</button>
+      </div>
+    </div>
+
+    <!-- Portrait Warning (Touch Devices Only via CSS) -->
+    <div id="rotateOverlay">
+      <div class="rotate-card">
+        <div class="rotate-icon">📱↻</div>
+        <h2>Rotate Your Device</h2>
+        <p>Nebula Noodles is best played in landscape mode.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
