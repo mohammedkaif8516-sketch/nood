@@ -37,6 +37,7 @@ const KEYS = {
   almanac: 'Tab',
   pause: 'Escape',
   pauseAlt: 'p',
+  switchBowl: 'b',
   fullscreen: 'f'
 };
 
@@ -218,8 +219,7 @@ class TutorialController {
     this.game.day = 1;
     this.game.dayTimer = DAY_DURATION;
     this.game.credits = 60;
-    this.game.bowl = this.game.createEmptyBowl();
-    this.game.noodleCooker.active = false;
+    this.game.resetAllBowls();
     this.game.pendingTips = [];
     this.game.customers = [];
     this.game.selectedCustomerId = null;
@@ -228,9 +228,14 @@ class TutorialController {
     document.getElementById('hud').classList.remove('hidden');
     document.getElementById('ticketRail').classList.remove('hidden');
     document.getElementById('stationBar').classList.remove('hidden');
+    document.getElementById('bowlSlotsBar')?.classList.remove('hidden');
+    this.game.positionBowlBar();
 
-    // Spawn guaranteed Glorp wanting Solar Miso + Stardust Ramen
+    // Spawn Glorp (Seat 1) + Zeph (Seat 2) to practice cooking 2 bowls at once
     const glorp = GAME_DATA.species.find((s) => s.id === 'glorp');
+    const zeph = GAME_DATA.species.find((s) => s.id === 'zeph');
+    const veggieBroth = GAME_DATA.broths.find((b) => b.id === 'void_veggie') || GAME_DATA.broths[1] || GAME_DATA.broths[0];
+    const udonNoodle = GAME_DATA.noodles.find((n) => n.id === 'rocket_udon') || GAME_DATA.noodles[1] || GAME_DATA.noodles[0];
     this.game.customers.push({
       id: 999,
       seat: 1,
@@ -244,6 +249,21 @@ class TutorialController {
       reactionText: glorp.catchphrase,
       reactionTimer: 3
     });
+    if (zeph) {
+      this.game.customers.push({
+        id: 998,
+        seat: 2,
+        species: zeph,
+        wantBroth: veggieBroth,
+        wantNoodle: udonNoodle,
+        patience: 999,
+        maxPatience: 999,
+        arriveAnim: 1,
+        mood: 'waiting',
+        reactionText: zeph.catchphrase,
+        reactionTimer: 3
+      });
+    }
 
     this.game.refreshStationUI();
     this.game.renderTickets();
@@ -328,6 +348,7 @@ class TutorialController {
     if (kName === 'prevTicket') return KEYS.prevTicket.toUpperCase();
     if (kName === 'nextTicket') return KEYS.nextTicket.toUpperCase();
     if (kName === 'almanac') return KEYS.almanac;
+    if (kName === 'switchBowl') return KEYS.switchBowl.toUpperCase();
     if (kName.startsWith('ing')) return KEYS.ingredients[Number(kName.slice(3)) - 1];
     return kName;
   }
@@ -360,6 +381,25 @@ class TutorialController {
         this.game.refreshStationUI();
         this.notifyAction('temp');
         break;
+      case 'cook_start':
+        this.game.switchBowl(0);
+        this.game.startNoodleCook('stardust_ramen');
+        break;
+      case 'switch_bowl':
+        this.game.switchBowl(1);
+        break;
+      case 'bowl2_broth':
+        this.game.switchBowl(1);
+        this.game.selectBroth('void_veggie');
+        break;
+      case 'lift_bowl1': {
+        this.game.switchBowl(0);
+        const c0 = this.game.noodleCookers[0];
+        if (!c0.active) this.game.startNoodleCook('stardust_ramen');
+        c0.progress = (c0.sweetStart + c0.sweetEnd) / 2;
+        this.game.liftNoodleSlot(0);
+        break;
+      }
       case 'noodles':
         this.game.bowl.noodleId = 'stardust_ramen';
         this.game.bowl.doneness = 'perfect';
@@ -368,14 +408,19 @@ class TutorialController {
         this.notifyAction('noodles');
         break;
       case 'toppings':
+        this.game.switchBowl(0);
         this.game.addTopping('space_scallions');
         break;
       case 'spice':
         this.game.shiftSpice(1);
         break;
-      case 'serve':
+      case 'serve': {
+        this.game.switchBowl(0);
+        const glorpCust = this.game.customers.find((c) => c.species.id === 'glorp');
+        if (glorpCust) this.game.selectedCustomerId = glorpCust.id;
         this.game.serveCurrentBowl();
         break;
+      }
       case 'tip':
         if (this.game.pendingTips[0]) this.game.collectTip(this.game.pendingTips[0].id);
         break;
@@ -410,7 +455,15 @@ class TutorialController {
     const edge = document.getElementById('tutEdgeArrow');
     if (!step) return;
 
-    const el = document.querySelector(step.target);
+    let selector = step.target;
+    if (step.id === 'lift_bowl1') {
+      selector = this.game.activeBowlIdx === 0 ? '#btnCookLift' : '#bowlSlotsBar .bowl-slot[data-slot="0"]';
+    } else if ((step.id === 'broth' || step.id === 'temp' || step.id === 'cook_start' || step.id === 'toppings' || step.id === 'serve') && this.game.activeBowlIdx !== 0) {
+      selector = '#bowlSlotsBar .bowl-slot[data-slot="0"]';
+    } else if (step.id === 'bowl2_broth' && this.game.activeBowlIdx !== 1) {
+      selector = '#bowlSlotsBar .bowl-slot[data-slot="1"]';
+    }
+    const el = document.querySelector(selector);
     if (!el) {
       ring.style.display = 'none';
       arrow.style.display = 'none';
@@ -559,16 +612,21 @@ class SpaceNoodleGame {
     this.meowtronVisible = false;
     this.dayStats = this.emptyStats();
 
-    // Bowl & Stations
-    this.bowl = this.createEmptyBowl();
-    this.noodleCooker = {
-      active: false,
-      noodleId: null,
-      progress: 0,
-      duration: 3.2,
-      sweetStart: 0.56,
-      sweetEnd: 0.78
-    };
+    // Bowl & Stations (3 simultaneous dish slots + independent cookers)
+    this.maxBowls = 3;
+    this.activeBowlIdx = 0;
+    this.bowls = Array.from({ length: this.maxBowls }, () => this.createEmptyBowl());
+    this.noodleCookers = Array.from({ length: this.maxBowls }, () => this.createEmptyCooker());
+    Object.defineProperty(this, 'bowl', {
+      get: () => this.bowls[this.activeBowlIdx],
+      set: (val) => { this.bowls[this.activeBowlIdx] = val; },
+      configurable: true
+    });
+    Object.defineProperty(this, 'noodleCooker', {
+      get: () => this.noodleCookers[this.activeBowlIdx],
+      set: (val) => { this.noodleCookers[this.activeBowlIdx] = val; },
+      configurable: true
+    });
 
     // Customers, Tickets & Collectible Tips
     this.customers = [];
@@ -982,6 +1040,7 @@ class SpaceNoodleGame {
       this.almanacTab = 'loot';
       this.openAlmanac();
     });
+    this.initBowlSlotsUI();
     document.getElementById('btnServe').addEventListener('click', () => this.serveCurrentBowl());
   }
 
@@ -1020,6 +1079,16 @@ class SpaceNoodleGame {
           this.audio.playSplash();
           this.spawnPopup('Wiped clean! ✨', x, y - 16, PALETTE.mint);
           this.updateHUD();
+          return;
+        }
+      }
+      // Tap directly on any bowl on the counter to switch active slot
+      const positions = this.getBowlSlotPositions();
+      for (let i = positions.length - 1; i >= 0; i--) {
+        const bp = positions[i];
+        const hitR = 62 * bp.scale;
+        if (Math.hypot(x - bp.x, y - bp.y) < hitR) {
+          this.switchBowl(i);
           return;
         }
       }
@@ -1318,6 +1387,7 @@ class SpaceNoodleGame {
     this.canvas.width = Math.floor(this.w * this.dpr);
     this.canvas.height = Math.floor(this.h * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.positionBowlBar();
   }
 
   showInfo(title, html) {
@@ -1351,6 +1421,7 @@ class SpaceNoodleGame {
     document.getElementById('ticketRail').classList.add('hidden');
     document.getElementById('stationBar').classList.add('hidden');
     document.getElementById('tipTray').classList.add('hidden');
+    document.getElementById('bowlSlotsBar')?.classList.add('hidden');
     this.checkContinueButton();
   }
 
@@ -1370,8 +1441,7 @@ class SpaceNoodleGame {
     this.pendingTips = [];
     this.selectedCustomerId = null;
     this.spawnTimer = 3.8;
-    this.bowl = this.createEmptyBowl();
-    this.noodleCooker.active = false;
+    this.resetAllBowls();
 
     this.hideAllOverlays();
     document.getElementById('hud').classList.remove('hidden');
@@ -1418,7 +1488,8 @@ class SpaceNoodleGame {
     this.bowl.brothId = id;
     this.audio.playSplash();
     this.refreshStationUI();
-    this.tutorial.notifyAction('broth');
+    if (this.activeBowlIdx === 0) this.tutorial.notifyAction('broth');
+    else this.tutorial.notifyAction('bowl2_broth');
   }
 
   shiftTemp(dir) {
@@ -1438,48 +1509,61 @@ class SpaceNoodleGame {
     this.audio.init();
     const n = GAME_DATA.noodles.find((x) => x.id === id);
     if (!n) return;
-    const relaxedBonus = this.settings.relaxed || this.tutorial.active ? 0.08 : 0;
+    const relaxedBonus = this.settings.relaxed || this.tutorial.active ? 0.10 : 0;
     const upgradeSweet = (this.upgrades.sweetSpot || 0) * 0.04;
+    const tutPace = this.tutorial.active ? 1.85 : 1;
     const speedMult = Math.max(0.5, 1 - (this.upgrades.cooker || 0) * 0.18);
-    this.noodleCooker = {
+    this.noodleCookers[this.activeBowlIdx] = {
       active: true,
       noodleId: n.id,
       progress: 0,
-      duration: n.cookTime * speedMult,
-      sweetStart: Math.max(0.18, n.sweetStart - relaxedBonus - upgradeSweet),
+      duration: n.cookTime * speedMult * tutPace,
+      sweetStart: Math.max(0.16, n.sweetStart - relaxedBonus - upgradeSweet),
       sweetEnd: Math.min(0.94, n.sweetEnd + relaxedBonus + upgradeSweet)
     };
     this.audio.playSplash();
     this.refreshStationUI();
+    if (this.activeBowlIdx === 0) this.tutorial.notifyAction('cook_start');
   }
 
   handleCookOrLift() {
     this.audio.init();
-    if (!this.noodleCooker.active) {
+    if (!this.noodleCookers[this.activeBowlIdx].active) {
       this.startNoodleCook(GAME_DATA.noodles[0].id);
       return;
     }
-    const p = this.noodleCooker.progress;
+    this.liftNoodleSlot(this.activeBowlIdx);
+  }
+
+  liftNoodleSlot(slotIdx) {
+    const cooker = this.noodleCookers[slotIdx];
+    const targetBowl = this.bowls[slotIdx];
+    if (!cooker || !cooker.active || !targetBowl) return;
+    const p = cooker.progress;
     let doneness = 'raw';
-    if (p >= this.noodleCooker.sweetStart && p <= this.noodleCooker.sweetEnd) {
+    if (p >= cooker.sweetStart && p <= cooker.sweetEnd) {
       doneness = 'perfect';
       this.audio.playPerfect();
-    } else if (p > this.noodleCooker.sweetEnd) {
+    } else if (p > cooker.sweetEnd) {
       doneness = 'soft';
       this.audio.playSplash();
-    } else if (p >= this.noodleCooker.sweetStart - 0.16) {
+    } else if (p >= cooker.sweetStart - 0.16) {
       doneness = 'al_dente';
       this.audio.playSplash();
     } else {
       doneness = 'raw';
       this.audio.playBad();
     }
-    this.bowl.noodleId = this.noodleCooker.noodleId;
-    this.bowl.doneness = doneness;
-    this.noodleCooker.active = false;
-    this.spawnPopup(`Noodles: ${doneness.toUpperCase()}`, this.w * 0.5, this.h * 0.56, doneness === 'perfect' ? PALETTE.mint : PALETTE.noodle);
+    targetBowl.noodleId = cooker.noodleId;
+    targetBowl.doneness = doneness;
+    cooker.active = false;
+    const pos = this.getBowlSlotPositions()[slotIdx] || { x: this.w * 0.5, y: this.h * 0.56 };
+    this.spawnPopup(`Bowl ${slotIdx + 1}: ${doneness.toUpperCase()}`, pos.x, pos.y - 34, doneness === 'perfect' ? PALETTE.mint : PALETTE.noodle);
     this.refreshStationUI();
-    if (doneness === 'perfect') this.tutorial.notifyAction('noodles');
+    if (doneness === 'perfect') {
+      if (slotIdx === 0) this.tutorial.notifyAction('lift_bowl1');
+      this.tutorial.notifyAction('noodles');
+    }
   }
 
   addTopping(id) {
@@ -1511,6 +1595,7 @@ class SpaceNoodleGame {
     document.getElementById('tempReadout').textContent = `${temp.icon} ${temp.label}`;
     document.getElementById('spiceReadout').textContent = `🌶 ${this.bowl.spice}`;
     document.getElementById('btnCookLift').textContent = this.noodleCooker.active ? 'LIFT NOW!' : 'Cook / Lift';
+    this.renderBowlSlots();
     if (this.state === 'service') this.renderTickets();
   }
 
@@ -1882,7 +1967,7 @@ class SpaceNoodleGame {
       };
     }
     const topSafe = 90;
-    const bottomSafe = this.h - 86;
+    const bottomSafe = this.h - 112;
     const bandH = Math.max(85, bottomSafe - topSafe);
     const counterY = Math.round(topSafe + bandH * 0.58);
     const scale = Math.max(0.5, Math.min(0.84, this.h / 460));
@@ -1935,16 +2020,26 @@ class SpaceNoodleGame {
     }
 
     const density = this.isLowGraphics() ? 0.25 : GLOW_SETTINGS.particleDensity;
-    if (!this.settings.reduceMotion && Math.random() < 0.16 * density) {
-      const sl = this.getSceneLayout();
-      this.steamParticles.push({
-        x: sl.bowlX + (Math.random() - 0.5) * 34 * sl.bowlScale,
-        y: sl.bowlY - 8 * sl.bowlScale,
-        vy: (-24 - Math.random() * 18) * sl.bowlScale,
-        r: (5 + Math.random() * 6) * sl.bowlScale,
-        life: 1.4,
-        maxLife: 1.4
-      });
+    if (!this.settings.reduceMotion && Math.random() < 0.18 * density) {
+      const positions = this.getBowlSlotPositions();
+      const steamingIndices = [];
+      for (let i = 0; i < this.maxBowls; i++) {
+        const b = this.bowls[i];
+        const t = GAME_DATA.temperatures.find((x) => x.id === b.tempId);
+        if (b.brothId && t?.steam) steamingIndices.push(i);
+      }
+      if (steamingIndices.length) {
+        const idx = steamingIndices[Math.floor(Math.random() * steamingIndices.length)];
+        const bp = positions[idx];
+        this.steamParticles.push({
+          x: bp.x + (Math.random() - 0.5) * 30 * bp.scale,
+          y: bp.y - 6 * bp.scale,
+          vy: (-24 - Math.random() * 18) * bp.scale,
+          r: (5 + Math.random() * 5) * bp.scale,
+          life: 1.4,
+          maxLife: 1.4
+        });
+      }
     }
     this.steamParticles = this.steamParticles.filter((p) => {
       p.y += p.vy * dt;
@@ -2015,15 +2110,24 @@ class SpaceNoodleGame {
       }
       this.updateHUD();
     }
-    if (this.noodleCooker.active) {
-      this.noodleCooker.progress += dt / this.noodleCooker.duration;
-      const midSweet = (this.noodleCooker.sweetStart + this.noodleCooker.sweetEnd) / 2;
-      if (!this.tutorial.active && (this.upgrades.sousBot >= 1 || this.botBuffTimer > 0) && this.noodleCooker.progress >= midSweet) {
-        this.handleCookOrLift();
-      } else if (this.noodleCooker.progress >= 1) {
-        this.handleCookOrLift();
+    let anyCookerActive = false;
+    const tutStep = this.tutorial.active ? GAME_DATA.tutorialSteps[this.tutorial.stepIdx]?.id : null;
+    for (let i = 0; i < this.maxBowls; i++) {
+      const c = this.noodleCookers[i];
+      if (!c.active) continue;
+      anyCookerActive = true;
+      const midSweet = (c.sweetStart + c.sweetEnd) / 2;
+      c.progress += dt / c.duration;
+      // During tutorial multitasking steps, gently hold Bowl 1 in the green arc
+      if (this.tutorial.active && i === 0 && (tutStep === 'switch_bowl' || tutStep === 'bowl2_broth' || tutStep === 'lift_bowl1')) {
+        if (c.progress > midSweet) c.progress = midSweet;
+      } else if (!this.tutorial.active && (this.upgrades.sousBot >= 1 || this.botBuffTimer > 0) && c.progress >= midSweet) {
+        this.liftNoodleSlot(i);
+      } else if (c.progress >= 1) {
+        this.liftNoodleSlot(i);
       }
     }
+    if (anyCookerActive) this.renderBowlSlots();
 
     if (!this.tutorial.active) {
       this.spawnTimer -= dt;
@@ -2599,73 +2703,142 @@ class SpaceNoodleGame {
 
   drawCounterAndBowl(ctx) {
     if (this.state !== 'service') return;
-    const bLayout = this.getSceneLayout();
-    const bx = bLayout.bowlX;
-    const by = bLayout.bowlY;
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.scale(bLayout.bowlScale, bLayout.bowlScale);
-    ctx.translate(-bx, -by);
-
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath();
-    ctx.ellipse(bx, by + 26, 66, 16, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = PALETTE.paper;
-    ctx.beginPath();
-    ctx.arc(bx, by, 58, 0, Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.chili;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    ctx.fillStyle = '#2d2420';
-    ctx.beginPath();
-    ctx.ellipse(bx, by, 58, 17, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (this.bowl.brothId) {
-      const b = GAME_DATA.broths.find((x) => x.id === this.bowl.brothId);
-      ctx.fillStyle = b.color;
-      ctx.beginPath();
-      ctx.ellipse(bx, by + 2, 50, 13, 0, 0, Math.PI * 2);
-      ctx.fill();
+    const positions = this.getBowlSlotPositions();
+    // Draw inactive bowls behind, active bowl on top
+    const drawOrder = [];
+    for (let i = 0; i < this.maxBowls; i++) {
+      if (i !== this.activeBowlIdx) drawOrder.push(i);
     }
+    drawOrder.push(this.activeBowlIdx);
 
-    if (this.bowl.noodleId) {
-      const n = GAME_DATA.noodles.find((x) => x.id === this.bowl.noodleId);
-      ctx.strokeStyle = n.color;
-      ctx.lineWidth = 3;
-      for (let i = -2; i <= 2; i++) {
+    drawOrder.forEach((i) => {
+      const bowl = this.bowls[i];
+      const cooker = this.noodleCookers[i];
+      const pos = positions[i];
+      const isActive = i === this.activeBowlIdx;
+      const bx = pos.x;
+      const by = pos.y;
+
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.scale(pos.scale, pos.scale);
+      if (!isActive) ctx.globalAlpha = 0.92;
+
+      // Active bowl glow ring
+      if (isActive) {
+        ctx.strokeStyle = PALETTE.noodle;
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(bx + i * 10, by + 1, 14, 0.1, Math.PI - 0.1);
+        ctx.ellipse(0, 26, 72, 20, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-    }
 
-    ctx.font = '20px sans-serif';
-    ctx.textAlign = 'center';
-    this.bowl.toppings.forEach((tid, idx) => {
-      const t = GAME_DATA.toppings.find((x) => x.id === tid);
-      if (!t) return;
-      const angle = (idx / Math.max(1, this.bowl.toppings.length)) * Math.PI * 2;
-      const tx = bx + Math.cos(angle) * 24;
-      const ty = by + Math.sin(angle) * 6;
-      ctx.fillText(t.icon, tx, ty + 4);
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 26, 66, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bowl body
+      ctx.fillStyle = PALETTE.paper;
+      ctx.beginPath();
+      ctx.arc(0, 0, 58, 0, Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = isActive ? PALETTE.chili : PALETTE.woodLight;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Bowl rim
+      ctx.fillStyle = '#2d2420';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 58, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Broth inside
+      if (bowl.brothId) {
+        const b = GAME_DATA.broths.find((x) => x.id === bowl.brothId);
+        if (b) {
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 2, 50, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Noodles inside
+      if (bowl.noodleId) {
+        const n = GAME_DATA.noodles.find((x) => x.id === bowl.noodleId);
+        if (n) {
+          ctx.strokeStyle = n.color;
+          ctx.lineWidth = 3;
+          for (let j = -2; j <= 2; j++) {
+            ctx.beginPath();
+            ctx.arc(j * 10, 1, 14, 0.1, Math.PI - 0.1);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Toppings inside
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      bowl.toppings.forEach((tid, idx) => {
+        const t = GAME_DATA.toppings.find((x) => x.id === tid);
+        if (!t) return;
+        const angle = (idx / Math.max(1, bowl.toppings.length)) * Math.PI * 2;
+        ctx.fillText(t.icon, Math.cos(angle) * 24, Math.sin(angle) * 6 + 4);
+      });
+
+      // Slot number tag on bowl front
+      ctx.fillStyle = isActive ? PALETTE.noodle : PALETTE.woodDark;
+      ctx.beginPath();
+      ctx.arc(0, 38, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = isActive ? '#241b17' : PALETTE.paper;
+      ctx.font = 'bold 14px Trebuchet MS, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(i + 1), 0, 43);
+
+      // Mini floating cooking ring on background bowls that are boiling
+      if (!isActive && cooker && cooker.active) {
+        const mr = 20;
+        const my = -34;
+        ctx.fillStyle = 'rgba(15, 16, 48, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, my, mr + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(246, 231, 200, 0.25)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, my, mr, 0, Math.PI * 2);
+        ctx.stroke();
+        const sa = -Math.PI / 2 + cooker.sweetStart * Math.PI * 2;
+        const ea = -Math.PI / 2 + cooker.sweetEnd * Math.PI * 2;
+        ctx.strokeStyle = PALETTE.mint;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, my, mr, sa, ea);
+        ctx.stroke();
+        const ca = -Math.PI / 2 + cooker.progress * Math.PI * 2;
+        ctx.strokeStyle = PALETTE.noodle;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, my);
+        ctx.lineTo(Math.cos(ca) * (mr + 3), my + Math.sin(ca) * (mr + 3));
+        ctx.stroke();
+      }
+
+      ctx.restore();
     });
 
-    const temp = GAME_DATA.temperatures.find((t) => t.id === this.bowl.tempId);
-    if (this.bowl.brothId && temp?.steam) {
-      this.steamParticles.forEach((p) => {
-        const alpha = (p.life / p.maxLife) * 0.35;
-        ctx.fillStyle = 'rgba(246, 231, 200, ' + alpha + ')';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-      });
-    }
-    ctx.restore();
+    // Steam drawn in world coordinates across all steaming bowls
+    this.steamParticles.forEach((p) => {
+      const alpha = (p.life / p.maxLife) * 0.35;
+      ctx.fillStyle = 'rgba(246, 231, 200, ' + alpha + ')';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   drawSpillsAndOrbs(ctx) {

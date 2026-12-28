@@ -1052,3 +1052,108 @@ html, body, #app {
     gap: 6px;
   }
 }
+
+/* === MULTI-BOWL PARALLEL COOKING STYLES === */
+#bowlSlotsBar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 150px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  z-index: 21;
+  pointer-events: auto;
+  max-width: 96vw;
+}
+
+.bowl-slot {
+  min-height: 44px;
+  min-width: 112px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--wood-light);
+  background: rgba(26, 27, 75, 0.92);
+  color: var(--paper);
+  font-size: 0.78em;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.bowl-slot:hover {
+  border-color: var(--noodle);
+}
+
+.bowl-slot.active {
+  border-color: var(--noodle);
+  background: rgba(42, 45, 110, 0.98);
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.48), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transform: translateY(-2px);
+}
+
+.bowl-slot.cooking {
+  border-color: var(--sky);
+}
+
+.bowl-slot.ready-lift {
+  border-color: var(--mint);
+  background: rgba(6, 214, 160, 0.25);
+  color: #e9fff7;
+  animation: bowlSlotPulse 0.85s ease-in-out infinite;
+}
+
+.slot-key {
+  font-size: 0.78em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.slot-status {
+  font-size: 0.85em;
+  color: var(--noodle);
+}
+
+.bowl-slot.ready-lift .slot-status {
+  color: var(--mint);
+}
+
+@keyframes bowlSlotPulse {
+  0%, 100% { transform: translateY(-1px) scale(1); }
+  50% { transform: translateY(-3px) scale(1.04); }
+}
+
+@media (pointer: coarse) {
+  .slot-key { display: none; }
+}
+
+@media (max-height: 540px) {
+  #bowlSlotsBar {
+    gap: 5px;
+    bottom: 86px;
+  }
+  .bowl-slot {
+    min-height: 25px;
+    height: 25px;
+    min-width: 78px;
+    padding: 2px 8px;
+    font-size: 9.5px;
+    border-width: 1.5px;
+    gap: 3px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .event-banner {
+    bottom: 116px;
+  }
+  #tutorialCard {
+    max-height: calc(100dvh - 208px);
+  }
+}

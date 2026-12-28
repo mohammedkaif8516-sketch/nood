@@ -260,55 +260,79 @@ const GAME_DATA = {
   tutorialSteps: [
     {
       id: 'ticket',
-      title: '1. Read the Order Ticket',
-      goal: 'Tap the Glorp’s ticket! Notice the live checklist pills (Broth, Noodles, Rule) that turn green as you cook.',
+      title: '1. Read the Tickets',
+      goal: 'Tap Glorp’s ticket (Seat 1). We have two guests—let’s prep both bowls at the same time!',
       target: '#ticketRail .ticket',
       keys: ['prevTicket', 'nextTicket'],
-      touchHint: 'Tap the Glorp ticket'
+      touchHint: 'Tap Glorp’s ticket'
     },
     {
       id: 'broth',
-      title: '2. Pour the Broth',
-      goal: 'Tap Solar Miso (☀️) to check off the Broth pill on the ticket.',
+      title: '2. Pour Broth (Bowl 1)',
+      goal: 'Tap Solar Miso (☀️) to start Glorp’s bowl in Bowl 1.',
       target: '#brothButtons .item-btn',
       keys: ['ing1'],
       touchHint: 'Tap ☀️ Miso'
     },
     {
       id: 'temp',
-      title: '3. Match the Alien Rule (Cold)',
-      goal: 'Glorps hate steam! Tap ❄ Cooler until Temp is Cool or Frozen—watch the Rule pill turn green!',
+      title: '3. Chill Bowl 1 (Cold)',
+      goal: 'Glorps hate steam! Tap ❄ Cooler until Temp is Cool or Frozen.',
       target: '#btnTempDown',
       keys: [],
       touchHint: 'Tap ❄ Cooler'
     },
     {
-      id: 'noodles',
-      title: '4. Cook & Lift Noodles',
-      goal: 'Tap Ramen (🍜), then hit LIFT NOW! (or Space) inside the green arc for Perfect noodles.',
-      target: '#stationNoodle',
-      keys: ['ing4', 'lift'],
-      touchHint: 'Tap Ramen, then LIFT NOW!'
+      id: 'cook_start',
+      title: '4. Start Noodles Cooking',
+      goal: 'Tap Ramen (🍜) in Bowl 1. Don’t wait—let’s prep Bowl 2 while it boils!',
+      target: '#noodleButtons .item-btn',
+      keys: ['ing4'],
+      touchHint: 'Tap 🍜 Ramen'
+    },
+    {
+      id: 'switch_bowl',
+      title: '5. Switch to Bowl 2',
+      goal: 'Multitask! While Bowl 1 boils on its own timer, tap Bowl 2 (or press B).',
+      target: '#bowlSlotsBar .bowl-slot[data-slot="1"]',
+      keys: ['switchBowl'],
+      touchHint: 'Tap Bowl 2'
+    },
+    {
+      id: 'bowl2_broth',
+      title: '6. Prep Bowl 2 Simultaneously',
+      goal: 'Bowl 1 is still cooking! Pour Veggie (🌿) into Bowl 2 for the Zeph guest.',
+      target: '#brothButtons .item-btn[data-id="void_veggie"]',
+      keys: ['ing2'],
+      touchHint: 'Tap 🌿 Veggie'
+    },
+    {
+      id: 'lift_bowl1',
+      title: '7. Switch Back & Lift Bowl 1',
+      goal: 'Switch back to Bowl 1 and tap LIFT NOW! (or Space) inside the green arc!',
+      target: '#btnCookLift',
+      keys: ['switchBowl', 'lift'],
+      touchHint: 'Tap Bowl 1, then LIFT NOW!'
     },
     {
       id: 'toppings',
-      title: '5. Add a Topping (Color + Shape)',
-      goal: 'Each topping shows a color dot & shape (Long, Star, Round) for alien rules. Tap or drag any topping in!',
+      title: '8. Add a Topping (Bowl 1)',
+      goal: 'Each topping shows a color dot & shape. Tap or drag any topping into Bowl 1!',
       target: '#stationToppings',
       keys: ['ing6'],
       touchHint: 'Tap or drag a topping'
     },
     {
       id: 'serve',
-      title: '6. All Green? Serve!',
-      goal: 'Your ticket checklist is green! Press Serve (or Enter) to deliver the bowl.',
+      title: '9. Serve Bowl 1 (Bowl 2 Stays!)',
+      goal: 'Press Serve (or Enter) to deliver Glorp’s bowl. Bowl 2 stays waiting on the counter!',
       target: '#btnServe',
       keys: ['serve'],
       touchHint: 'Tap Serve'
     },
     {
       id: 'tip',
-      title: '7. Collect the Tip',
+      title: '10. Collect the Tip',
       goal: 'Tap the glowing Sparkle Coin tip left on the counter!',
       target: '#tipTray .tip-coin-btn',
       keys: [],
@@ -316,15 +340,15 @@ const GAME_DATA = {
     },
     {
       id: 'almanac',
-      title: '8. Check the Alien Almanac',
-      goal: 'Open the Almanac (📖 or Tab) anytime to see every species rule you have discovered.',
+      title: '11. Check the Alien Almanac',
+      goal: 'Open the Almanac (📖 or Tab) anytime to see every species rule you discover.',
       target: '#btnAlmanacHud',
       keys: ['almanac'],
       touchHint: 'Tap 📖 Almanac'
     },
     {
       id: 'prep',
-      title: '9. Buy Stock in Prep',
+      title: '12. Buy Stock in Prep',
       goal: 'Grab a crate of Solar Miso stock to stay ready for tomorrow’s rush.',
       target: '#prepItems .prep-buy-stock',
       keys: [],
@@ -332,7 +356,7 @@ const GAME_DATA = {
     },
     {
       id: 'upgrade',
-      title: '10. Buy an Upgrade',
+      title: '13. Buy an Upgrade',
       goal: 'Pick up the Frost-Boost Chiller upgrade to finish training!',
       target: '#prepItems .prep-buy-upgrade',
       keys: [],
