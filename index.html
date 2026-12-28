@@ -14,20 +14,25 @@
     <div id="hud" class="hidden">
       <div class="hud-left">
         <div class="hud-pill" id="hudDay">Day 1</div>
-        <div class="hud-pill" id="hudClock">08:00</div>
+        <div class="hud-pill" id="hudClock">3:15</div>
         <div class="hud-pill hud-credits" id="hudCredits">◈ 50</div>
         <div class="hud-pill" id="hudStars">★ 2.0</div>
         <div class="hud-pill" id="hudRent">Rent in 6d</div>
       </div>
       <div class="hud-right">
+        <button class="hud-btn" id="btnAlmanacHud" title="Alien Almanac (Tab)">📖</button>
         <button class="hud-btn" id="btnMute" title="Toggle Audio">🔊</button>
-        <button class="hud-btn" id="btnLights" title="Dim Lights">💡</button>
-        <button class="hud-btn" id="btnFullscreen" title="Fullscreen">⛶</button>
+        <button class="hud-btn" id="btnLights" title="Dim Lights (L)">💡</button>
+        <button class="hud-btn" id="btnFullscreen" title="Fullscreen (F)">⛶</button>
+        <button class="hud-btn" id="btnPause" title="Pause (Esc / P)">⏸</button>
       </div>
     </div>
 
     <!-- Ticket Rail (Top Center) -->
     <div id="ticketRail" class="hidden" aria-label="Order Tickets"></div>
+
+    <!-- Collectible Tip Banner (Interactive for Tutorial Step 8 & Gameplay) -->
+    <div id="tipTray" class="hidden" aria-label="Tip Tray"></div>
 
     <!-- Interactive Counter Controls (Bottom Overlay) -->
     <div id="stationBar" class="hidden">
@@ -35,7 +40,7 @@
       <section class="station-card" id="stationBroth">
         <div class="station-title">1. Broth & Temp</div>
         <div class="btn-row" id="brothButtons"></div>
-        <div class="temp-row">
+        <div class="temp-row" id="tempControl">
           <button class="mini-btn" id="btnTempDown" aria-label="Cooler">❄</button>
           <span class="temp-label" id="tempReadout">Warm</span>
           <button class="mini-btn" id="btnTempUp" aria-label="Hotter">🔥</button>
@@ -58,7 +63,7 @@
       <!-- Spice & Serve -->
       <section class="station-card" id="stationServe">
         <div class="station-title">4. Spice & Serve</div>
-        <div class="spice-row">
+        <div class="spice-row" id="spiceControl">
           <button class="mini-btn" id="btnSpiceDown" aria-label="Less Spice">−</button>
           <span class="spice-label" id="spiceReadout">🌶 0</span>
           <button class="mini-btn" id="btnSpiceUp" aria-label="More Spice">+</button>
@@ -88,6 +93,86 @@
       </div>
     </div>
 
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="menu-card">
+        <div class="menu-badge">SHIFT PAUSED</div>
+        <h2 class="menu-title" style="font-size:26px;">Take a Breather</h2>
+        <div class="menu-buttons">
+          <button class="primary-btn" id="btnResume">Resume Shift</button>
+          <button class="menu-btn" id="btnPauseTutorial">How to Play (Tutorial)</button>
+          <button class="menu-btn" id="btnPauseSettings">Settings</button>
+          <button class="menu-btn" id="btnPauseMenu">Save & Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Overlay -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="paper-card settings-card">
+        <h2>Settings</h2>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Music Volume</span>
+            <input type="range" id="setMusicVol" min="0" max="100" value="70" />
+          </label>
+          <label class="setting-row">
+            <span>SFX Volume</span>
+            <input type="range" id="setSfxVol" min="0" max="100" value="80" />
+          </label>
+          <label class="setting-row">
+            <span>Graphics Quality</span>
+            <select id="setGraphics">
+              <option value="auto">Auto</option>
+              <option value="high">High</option>
+              <option value="low">Low (Eco)</option>
+            </select>
+          </label>
+          <label class="setting-row">
+            <span>Relaxed Mode (No timers + hints)</span>
+            <input type="checkbox" id="setRelaxed" />
+          </label>
+          <label class="setting-row">
+            <span>Reduce Motion</span>
+            <input type="checkbox" id="setReduceMotion" />
+          </label>
+          <label class="setting-row">
+            <span>High Contrast Text</span>
+            <input type="checkbox" id="setHighContrast" />
+          </label>
+          <label class="setting-row">
+            <span>Text Size</span>
+            <input type="range" id="setTextSize" min="85" max="125" value="100" />
+          </label>
+          <div class="setting-row">
+            <span>Display</span>
+            <button class="menu-btn small-btn" id="btnSetFullscreen">Toggle Fullscreen</button>
+          </div>
+        </div>
+        <button class="primary-btn" id="btnCloseSettings">Done</button>
+      </div>
+    </div>
+
+    <!-- Almanac Overlay -->
+    <div id="almanacOverlay" class="overlay hidden">
+      <div class="paper-card almanac-card">
+        <h2>Alien Almanac</h2>
+        <p class="almanac-sub">Field guide to station regulars &amp; their secret food rules.</p>
+        <div id="almanacList" class="almanac-list"></div>
+        <button class="primary-btn" id="btnCloseAlmanac">Close Almanac</button>
+      </div>
+    </div>
+
+    <!-- Sandbox Prep / Upgrade Modal (Used in Tutorial Steps 10 & 11; Expanded in Stage 4) -->
+    <div id="prepOverlay" class="overlay hidden">
+      <div class="paper-card">
+        <h2 id="prepTitle">Morning Prep &amp; Upgrades</h2>
+        <p id="prepSub" class="almanac-sub">Stock up on ingredients or upgrade your stall.</p>
+        <div id="prepItems" class="prep-list"></div>
+        <button class="primary-btn" id="btnClosePrep">Done</button>
+      </div>
+    </div>
+
     <!-- Receipt / End-of-Day Overlay -->
     <div id="receiptOverlay" class="overlay hidden">
       <div class="paper-card">
@@ -100,13 +185,40 @@
       </div>
     </div>
 
-    <!-- Info Modal (Credits / Stage 1 Placeholders) -->
+    <!-- Info Modal -->
     <div id="infoOverlay" class="overlay hidden">
       <div class="paper-card">
         <h2 id="infoTitle">Info</h2>
         <div id="infoBody" class="info-body"></div>
         <button class="primary-btn" id="btnCloseInfo">Close</button>
       </div>
+    </div>
+
+    <!-- Interactive Tutorial Layer (Always Above Overlays) -->
+    <div id="tutorialHighlight" class="hidden" aria-hidden="true">
+      <div id="tutRing"></div>
+      <div id="tutArrow">▼</div>
+      <div id="tutEdgeArrow" class="hidden">➜</div>
+    </div>
+
+    <div id="tutorialCard" class="hidden" role="dialog" aria-label="Sous-Bot 9 Tutorial">
+      <div class="tut-header">
+        <div class="tut-bot">🤖 Sous-Bot 9</div>
+        <div class="tut-dots" id="tutDots"></div>
+      </div>
+      <div class="tut-title" id="tutTitle">Step 1</div>
+      <div class="tut-goal" id="tutGoal">Tap the first order ticket.</div>
+      <div class="tut-keys" id="tutKeys"></div>
+      <div class="tut-actions">
+        <button class="tut-btn" id="btnTutBack">Back</button>
+        <button class="tut-btn" id="btnTutRetry">Retry</button>
+        <button class="tut-btn" id="btnTutSkip">Skip</button>
+        <button class="tut-btn tut-demo hidden" id="btnTutShowMe">Show Me</button>
+        <button class="tut-btn tut-exit" id="btnTutExit">Exit</button>
+      </div>
+      <label class="tut-dont-ask">
+        <input type="checkbox" id="chkTutDontAsk" /> Don't ask again
+      </label>
     </div>
 
     <!-- Portrait Warning (Touch Devices Only via CSS) -->

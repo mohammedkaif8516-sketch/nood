@@ -18,7 +18,7 @@ const GAME_DATA = {
     { id: 'soft', label: 'Soft', score: 65 }
   ],
 
-  // Stage 1: 3 Broths
+  // Stage 1-2: 3 Broths
   broths: [
     {
       id: 'solar_miso',
@@ -49,7 +49,7 @@ const GAME_DATA = {
     }
   ],
 
-  // Stage 1: 2 Noodles
+  // Stage 1-2: 2 Noodles
   noodles: [
     {
       id: 'stardust_ramen',
@@ -77,7 +77,7 @@ const GAME_DATA = {
     }
   ],
 
-  // Stage 1: 5 Toppings
+  // Stage 1-2: 5 Toppings
   toppings: [
     {
       id: 'moon_mushrooms',
@@ -131,7 +131,7 @@ const GAME_DATA = {
     }
   ],
 
-  // Stage 1: 3 Species (Data-Driven Rules)
+  // Stage 1-2: 3 Species
   species: [
     {
       id: 'glorp',
@@ -211,6 +211,98 @@ const GAME_DATA = {
       days: [1, 6],
       rent: 120,
       speciesPool: ['glorp', 'zeph', 'bolt9']
+    }
+  ],
+
+  // Stage 2: 11-Step Interactive Tutorial
+  tutorialSteps: [
+    {
+      id: 'ticket',
+      title: '1. Select the Order Ticket',
+      goal: 'Tap the Glorp’s ticket at the top (or press Q / E) to focus on their order.',
+      target: '#ticketRail .ticket',
+      keys: ['prevTicket', 'nextTicket'],
+      touchHint: 'Tap the paper ticket'
+    },
+    {
+      id: 'broth',
+      title: '2. Pick a Broth',
+      goal: 'Choose Solar Miso broth for the Glorp’s bowl.',
+      target: '#brothButtons .item-btn',
+      keys: ['ing1'],
+      touchHint: 'Tap Miso button'
+    },
+    {
+      id: 'temp',
+      title: '3. Chill the Broth',
+      goal: 'Glorps hate steam! Tap ❄ to set Temperature to Cool or Frozen.',
+      target: '#btnTempDown',
+      keys: [],
+      touchHint: 'Tap ❄ Cooler'
+    },
+    {
+      id: 'noodles',
+      title: '4. Cook & Lift Noodles',
+      goal: 'Start Stardust Ramen, then press Lift when the pointer hits the green arc!',
+      target: '#stationNoodle',
+      keys: ['ing4', 'lift'],
+      touchHint: 'Tap Ramen, then LIFT NOW!'
+    },
+    {
+      id: 'toppings',
+      title: '5. Add a Topping',
+      goal: 'Tap or drag any topping from the shelf into the bowl.',
+      target: '#stationToppings',
+      keys: ['ing6'],
+      touchHint: 'Tap or drag a topping'
+    },
+    {
+      id: 'spice',
+      title: '6. Adjust the Spice Dial',
+      goal: 'Tap + on the Spice Dial to add a kick of flavor.',
+      target: '#btnSpiceUp',
+      keys: [],
+      touchHint: 'Tap + Spice'
+    },
+    {
+      id: 'serve',
+      title: '7. Serve the Bowl',
+      goal: 'Press Serve (or Enter) to slide the bowl to your guest!',
+      target: '#btnServe',
+      keys: ['serve'],
+      touchHint: 'Tap Serve'
+    },
+    {
+      id: 'tip',
+      title: '8. Collect the Tip',
+      goal: 'Tap the glowing Sparkle Coin tip left on the counter!',
+      target: '#tipTray .tip-coin-btn',
+      keys: [],
+      touchHint: 'Tap the Tip Coin'
+    },
+    {
+      id: 'almanac',
+      title: '9. Open the Alien Almanac',
+      goal: 'Open the Almanac (📖 or Tab) to read the Glorp rule you just learned.',
+      target: '#btnAlmanacHud',
+      keys: ['almanac'],
+      touchHint: 'Tap 📖 Almanac'
+    },
+    {
+      id: 'prep',
+      title: '10. Buy Stock in Prep',
+      goal: 'Buy a crate of Solar Miso stock to prepare for tomorrow’s rush.',
+      target: '#prepItems .prep-buy-stock',
+      keys: [],
+      touchHint: 'Tap Buy Stock'
+    },
+    {
+      id: 'upgrade',
+      title: '11. Buy an Upgrade',
+      goal: 'Upgrade your Chiller Dial to make serving cold bowls even smoother!',
+      target: '#prepItems .prep-buy-upgrade',
+      keys: [],
+      touchHint: 'Tap Buy Upgrade'
     }
   ]
 };
