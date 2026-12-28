@@ -1789,7 +1789,7 @@ class SpaceNoodleGame {
       banner?.classList.add('hidden');
       return;
     }
-    if (Math.random() < 0.65) {
+    if (GAME_DATA.events?.length && Math.random() < 0.65) {
       this.activeEvent = GAME_DATA.events[Math.floor(Math.random() * GAME_DATA.events.length)];
       if (banner) {
         banner.textContent = `${this.activeEvent.name} — ${this.activeEvent.desc}`;
@@ -2101,64 +2101,408 @@ class SpaceNoodleGame {
     cGrad.addColorStop(1, '#3a2d25');
     ctx.fillStyle = cGrad;
     ctx.fillRect(0, counterY, this.w, this.h - counterY);
-    const skin = GAME_DATA.districtSkins[this.getCurrentDistrict().id] || { trim: '#a38f7c' };
+    const skin = GAME_DATA.districtSkins?.[this.getCurrentDistrict().id] || { trim: '#a38f7c' };
     ctx.fillStyle = skin.trim;
     ctx.fillRect(0, counterY, this.w, 6);
   }
 
+  drawCuteFace(ctx, ox, oy, scale, blink, mouthType = 'cat') {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+
+    // Rosy cheek blushes
+    ctx.fillStyle = 'rgba(255, 143, 194, 0.58)';
+    ctx.beginPath();
+    ctx.ellipse(-20, 4, 7.5, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(20, 4, 7.5, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Big glossy eyes or happy blink arcs
+    if (blink) {
+      ctx.strokeStyle = '#1e1633';
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(-13, -4, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(13, -4, 5.5, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else {
+      [-13, 13].forEach((ex) => {
+        ctx.fillStyle = '#1e1633';
+        ctx.beginPath();
+        ctx.ellipse(ex, -5, 6.2, 7.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Dual sparkle catchlights
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - 2.2, -7.8, 2.3, 0, Math.PI * 2);
+        ctx.arc(ex + 2.2, -2.6, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Cute mouth
+    ctx.strokeStyle = '#1e1633';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    if (mouthType === 'cat') {
+      ctx.beginPath();
+      ctx.arc(-3.5, 4, 3.5, 0.1 * Math.PI, 0.95 * Math.PI);
+      ctx.arc(3.5, 4, 3.5, 0.05 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    } else if (mouthType === 'o') {
+      ctx.fillStyle = '#ff8fc2';
+      ctx.beginPath();
+      ctx.arc(0, 5, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 2, 6.5, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  drawCutePaws(ctx, color, outline) {
+    ctx.fillStyle = color;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.2;
+    [-22, 22].forEach((px) => {
+      ctx.beginPath();
+      ctx.ellipse(px, 14, 9, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+  }
+
   drawCustomers(ctx) {
+    const outline = '#241b35';
     this.customers.forEach((c) => {
       const x = this.getSeatX(c.seat);
-      const bob = this.settings.reduceMotion ? 0 : Math.sin(this.time * 3 + c.id) * 4;
-      const scaleY = 0.85 + 0.15 * c.arriveAnim;
-      const y = this.h * 0.53 + bob;
       const sp = c.species;
+      const isFloater = sp.silhouette === 'floater';
+      const bob = this.settings.reduceMotion ? 0 : Math.sin(this.time * 3.2 + c.id) * (isFloater ? 7 : 3.5);
+      const breathe = this.settings.reduceMotion ? 1 : 1 + Math.sin(this.time * 3.2 + c.id) * 0.03;
+      const scaleY = (0.82 + 0.18 * c.arriveAnim) * breathe;
+      const scaleX = (1.12 - 0.12 * c.arriveAnim) / breathe;
+      const y = this.h * (isFloater ? 0.44 : 0.53) + bob;
+      const blink = Math.sin(this.time * 2.4 + c.id * 3.7) > 0.95;
 
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(1, scaleY);
+      ctx.scale(scaleX, scaleY);
 
+      // Shy Whisperers turn translucent unless lights are dimmed
+      if (sp.silhouette === 'ghost' && !this.lightsDim) {
+        ctx.globalAlpha = 0.28;
+      }
+
+      // Selection halo under guest
       if (c.id === this.selectedCustomerId) {
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
         ctx.strokeStyle = PALETTE.noodle;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.ellipse(0, 12, 54, 14, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 15, 52, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
       }
 
-      ctx.fillStyle = sp.color;
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = outline;
+      ctx.lineJoin = 'round';
+
       if (sp.silhouette === 'blob') {
+        // Glorp: glossy chubby jelly bean
+        ctx.fillStyle = sp.color;
         ctx.beginPath();
-        ctx.arc(0, -28, 38, Math.PI, 0);
-        ctx.lineTo(42, 12);
-        ctx.quadraticCurveTo(0, 22, -42, 12);
+        ctx.arc(0, -24, 38, Math.PI, 0);
+        ctx.quadraticCurveTo(42, 14, 0, 18);
+        ctx.quadraticCurveTo(-42, 14, -38, -24);
         ctx.closePath();
         ctx.fill();
-      } else if (sp.silhouette === 'wisp') {
+        ctx.stroke();
+        // Jelly shine
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
         ctx.beginPath();
-        ctx.moveTo(0, -76);
-        ctx.quadraticCurveTo(42, -32, 26, 12);
-        ctx.quadraticCurveTo(0, 4, -26, 12);
-        ctx.quadraticCurveTo(-42, -32, 0, -76);
+        ctx.ellipse(-16, -42, 10, 5.5, -0.4, 0, Math.PI * 2);
         ctx.fill();
-      } else {
-        ctx.fillRect(-32, -66, 64, 76);
+        this.drawCuteFace(ctx, 0, -20, 1, blink, 'cat');
+        this.drawCutePaws(ctx, sp.accent, outline);
+
+      } else if (sp.silhouette === 'wisp') {
+        // Zeph: fluffy cloud-swirl wind spirit
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -24, 34, 0, Math.PI * 2);
+        ctx.arc(-22, -16, 18, 0, Math.PI * 2);
+        ctx.arc(22, -16, 18, 0, Math.PI * 2);
+        ctx.arc(0, -48, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Little swirl tuft
         ctx.fillStyle = sp.accent;
-        ctx.fillRect(-10, -78, 20, 12);
+        ctx.beginPath();
+        ctx.arc(6, -54, 9, 0, Math.PI * 2);
+        ctx.fill();
+        this.drawCuteFace(ctx, 0, -22, 0.95, blink, 'smile');
+        this.drawCutePaws(ctx, sp.accent, outline);
+
+      } else if (sp.silhouette === 'robot') {
+        // Bolt-9: rounded retro-chibi bot with heart antenna
+        ctx.beginPath();
+        ctx.moveTo(0, -64);
+        ctx.lineTo(0, -76);
+        ctx.stroke();
+        ctx.fillStyle = PALETTE.pink;
+        ctx.beginPath();
+        ctx.arc(0, -80, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Rounded chassis
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.roundRect(-34, -64, 68, 76, 18);
+        ctx.fill();
+        ctx.stroke();
+        // Screen face
+        ctx.fillStyle = '#241b35';
+        ctx.beginPath();
+        ctx.roundRect(-25, -52, 50, 36, 10);
+        ctx.fill();
+        // Cute glowing LED eyes
+        ctx.fillStyle = PALETTE.noodle;
+        if (blink) {
+          ctx.fillRect(-16, -35, 10, 3);
+          ctx.fillRect(6, -35, 10, 3);
+        } else {
+          ctx.beginPath();
+          ctx.arc(-11, -35, 5, 0, Math.PI * 2);
+          ctx.arc(11, -35, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = 'rgba(255, 143, 194, 0.7)';
+        ctx.fillRect(-20, -26, 7, 4);
+        ctx.fillRect(13, -26, 7, 4);
+        this.drawCutePaws(ctx, sp.accent, outline);
+
+      } else if (sp.silhouette === 'crystal') {
+        // Prismari: pastel gem chibi
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -70);
+        ctx.lineTo(30, -38);
+        ctx.lineTo(26, 12);
+        ctx.lineTo(-26, 12);
+        ctx.lineTo(-30, -38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Shimmer facet
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.moveTo(0, -70);
+        ctx.lineTo(-30, -38);
+        ctx.lineTo(0, -30);
+        ctx.closePath();
+        ctx.fill();
+        this.drawCuteFace(ctx, 0, -22, 0.92, blink, 'cat');
+        this.drawCutePaws(ctx, sp.accent, outline);
+
+      } else if (sp.silhouette === 'elder') {
+        // Moongran: cozy lunar grandma with bun & tiny glasses
+        ctx.fillStyle = '#f6e7c8';
+        ctx.beginPath();
+        ctx.arc(0, -64, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Body/head
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -24, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -22, 0.92, blink, 'smile');
+        // Tiny round spectacles
+        ctx.strokeStyle = PALETTE.noodle;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-12, -26, 8, 0, Math.PI * 2);
+        ctx.arc(12, -26, 8, 0, Math.PI * 2);
+        ctx.moveTo(-4, -26);
+        ctx.lineTo(4, -26);
+        ctx.stroke();
+        this.drawCutePaws(ctx, sp.accent, outline);
+
+      } else if (sp.silhouette === 'squid') {
+        // Squidling: adorable dumbo-squid with floppy ear fins
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.ellipse(-34, -36, 12, 7, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(34, -36, 12, 7, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -26, 35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Little curled tentacles
+        for (let t = -24; t <= 24; t += 16) {
+          ctx.beginPath();
+          ctx.arc(t, 12, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+        this.drawCuteFace(ctx, 0, -24, 0.96, blink, 'o');
+
+      } else if (sp.silhouette === 'lava') {
+        // Pyrox: chubby magma buddy with cute flame hair
+        ctx.fillStyle = PALETTE.noodle;
+        ctx.beginPath();
+        ctx.moveTo(-14, -52);
+        ctx.quadraticCurveTo(0, -82, 14, -52);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -22, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -20, 0.96, blink, 'cat');
+        this.drawCutePaws(ctx, PALETTE.noodle, outline);
+
+      } else if (sp.silhouette === 'turtle') {
+        // Chrono-Chelo: cute space turtle with pastel shell
+        ctx.fillStyle = '#7b5ea7';
+        ctx.beginPath();
+        ctx.arc(0, -18, 38, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -26, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -24, 0.9, blink, 'smile');
+        this.drawCutePaws(ctx, sp.color, outline);
+
+      } else if (sp.silhouette === 'twins') {
+        // Hive Twins: two tiny snuggled chibi buddies
+        [-22, 22].forEach((tx, idx) => {
+          ctx.fillStyle = idx === 0 ? sp.color : sp.accent;
+          ctx.beginPath();
+          ctx.arc(tx, -20, 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          this.drawCuteFace(ctx, tx, -19, 0.68, blink, 'cat');
+        });
+        // Little shared heart above
+        ctx.fillStyle = PALETTE.pink;
+        ctx.font = '16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💛', 0, -50);
+
+      } else if (sp.silhouette === 'ghost') {
+        // Whisperer: shy soft little cloud-ghost
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -30, 32, Math.PI, 0);
+        ctx.lineTo(32, 12);
+        ctx.quadraticCurveTo(16, 2, 0, 12);
+        ctx.quadraticCurveTo(-16, 2, -32, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -26, 0.9, blink, 'o');
+
+      } else if (sp.silhouette === 'floater') {
+        // Floater: anti-gravity star-puff with little halo
+        ctx.strokeStyle = PALETTE.noodle;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -64, 18, 5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.6;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -24, 33, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -23, 0.95, blink, 'cat');
+
+      } else if (sp.silhouette === 'critic') {
+        // Zorblax: cute posh critic with beret & monocle
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -24, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Cute beret
+        ctx.fillStyle = sp.accent;
+        ctx.beginPath();
+        ctx.ellipse(-4, -56, 24, 10, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -22, 0.92, blink, 'smile');
+        // Monocle
+        ctx.strokeStyle = PALETTE.noodle;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(12, -26, 8.5, 0, Math.PI * 2);
+        ctx.stroke();
+        this.drawCutePaws(ctx, sp.color, outline);
+
+      } else if (sp.silhouette === 'landlord') {
+        // Landlord Zorp: chubby frog-alien with tiny top hat & bow tie
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -22, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Tiny top hat
+        ctx.fillStyle = '#241b35';
+        ctx.fillRect(-14, -74, 28, 20);
+        ctx.fillRect(-20, -56, 40, 5);
+        ctx.fillStyle = PALETTE.noodle;
+        ctx.fillRect(-14, -60, 28, 4);
+        this.drawCuteFace(ctx, 0, -22, 0.95, blink, 'smile');
+        // Bow tie
+        ctx.fillStyle = PALETTE.chili;
+        ctx.beginPath();
+        ctx.moveTo(0, 6); ctx.lineTo(-10, 1); ctx.lineTo(-10, 11); ctx.closePath();
+        ctx.moveTo(0, 6); ctx.lineTo(10, 1); ctx.lineTo(10, 11); ctx.closePath();
+        ctx.fill();
+        this.drawCutePaws(ctx, sp.color, outline);
+
+      } else {
+        // Nebula Queen: royal chibi with golden crown
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(0, -24, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Golden crown
+        ctx.fillStyle = PALETTE.noodle;
+        ctx.beginPath();
+        ctx.moveTo(-18, -54);
+        ctx.lineTo(-14, -72);
+        ctx.lineTo(-4, -60);
+        ctx.lineTo(0, -76);
+        ctx.lineTo(4, -60);
+        ctx.lineTo(14, -72);
+        ctx.lineTo(18, -54);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        this.drawCuteFace(ctx, 0, -22, 0.96, blink, 'cat');
+        this.drawCutePaws(ctx, sp.accent, outline);
       }
-
-      ctx.fillStyle = '#1a1b4b';
-      const blink = Math.sin(this.time * 2.5 + c.id * 3) > 0.96 ? 2 : 6;
-      ctx.beginPath();
-      ctx.ellipse(-13, -34, 5, blink, 0, 0, Math.PI * 2);
-      ctx.ellipse(13, -34, 5, blink, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#1a1b4b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(0, -22, 9, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.stroke();
 
       ctx.restore();
     });

@@ -159,6 +159,22 @@ const GAME_DATA = {
     'Secret Card: Nebula Umami Dust (+10% Tips)'
   ],
 
+  districtSkins: {
+    docking_bay: { tint: '#2a2d6e', trim: '#8a7766', label: 'CARGO BAY' },
+    market_ring: { tint: '#4a2545', trim: '#ffd166', label: 'MARKET LANTERNS' },
+    embassy_row: { tint: '#1b3b6f', trim: '#06d6a0', label: 'EMBASSY FLAGS' },
+    lantern_quarter: { tint: '#3c1e4a', trim: '#ff8fc2', label: 'PAPER LIGHTS' },
+    grand_concourse: { tint: '#3b325c', trim: '#ffd166', label: 'MARBLE & GOLD' }
+  },
+
+  events: [
+    { id: 'comet_shower', name: '☄️ Comet Shower Rush', desc: 'Extra guests arrive, +30% tips!' },
+    { id: 'zero_gravity', name: '🪐 Zero-Gravity Hour', desc: 'Floating ingredients! Tap orbs on screen to catch bonus credits!' },
+    { id: 'power_outage', name: '🏮 Power Outage', desc: 'Running by warm lantern light! Whisperers feel right at home.' },
+    { id: 'health_inspector', name: '📋 Health Inspector Visit', desc: 'Keep counter cleanliness above 85% for a ◈ 30 bonus!' },
+    { id: 'festival_day', name: '🎉 Nebula Festival Day', desc: 'Festive mood! +35% pay on all bowls today!' }
+  ],
+
   districts: [
     { id: 'docking_bay', name: 'Docking Bay Alley', days: [1, 6], rent: 120, speciesPool: ['glorp', 'zeph', 'bolt9'] },
     { id: 'market_ring', name: 'Market Ring', days: [7, 12], rent: 180, speciesPool: ['glorp', 'zeph', 'bolt9', 'prismari', 'squidling', 'moongran', 'zorp'] },
