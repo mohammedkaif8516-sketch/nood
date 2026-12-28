@@ -103,6 +103,11 @@ class AudioEngine {
     setTimeout(() => this.tone(990, 0.18, 'triangle', 0.11), 80);
   }
   playBad() { this.tone(200, 0.22, 'sawtooth', 0.08, 130); }
+  playFanfare() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => this.tone(f, 0.28, 'triangle', 0.12), i * 120);
+    });
+  }
   playMurmur(pitch = 280) {
     this.tone(pitch, 0.1, 'triangle', 0.07, pitch * 1.15);
     setTimeout(() => this.tone(pitch * 0.92, 0.09, 'sine', 0.06), 85);
@@ -498,6 +503,22 @@ class SpaceNoodleGame {
     this.lastMoongranBowl = null;
     this.almanacTab = 'species';
     this.dayReviews = [];
+    this.stock = this.createStarterStock();
+    this.dailySpecial = 'solar_miso';
+    this.upgrades = { cooker: 0, sweetSpot: 0, seats: 0, sousBot: 0, neon: 0 };
+    this.prepTab = 'stock';
+    this.prepMode = 'morning';
+    this.spills = [];
+    this.cleanliness = 100;
+    this.activeEvent = null;
+    this.zeroGOrbs = [];
+    this.inspectorDone = false;
+    this.endlessMode = false;
+    this.achievements = new Set();
+    this.seenCutscenes = new Set();
+    this.dayComplaints = 0;
+    this.meowtronTimer = 16;
+    this.meowtronVisible = false;
     this.dayStats = this.emptyStats();
 
     // Bowl & Stations
@@ -544,6 +565,14 @@ class SpaceNoodleGame {
     return { brothId: null, tempId: 'warm', noodleId: null, doneness: null, toppings: [], spice: 0 };
   }
 
+  createStarterStock() {
+    const s = {};
+    GAME_DATA.broths.forEach((b) => { s[b.id] = 8; });
+    GAME_DATA.noodles.forEach((n) => { s[n.id] = 10; });
+    GAME_DATA.toppings.forEach((t) => { s[t.id] = 10; });
+    return s;
+  }
+
   initSpaceBackdrop() {
     this.stars = Array.from({ length: 70 }, () => ({
       x: Math.random(),
@@ -564,13 +593,13 @@ class SpaceNoodleGame {
   // FREEZE-ON-OVERLAY RULE
   // ----------------------------------------------------------
   isFrozen() {
-    const overlayIds = ['pauseOverlay', 'settingsOverlay', 'almanacOverlay', 'prepOverlay', 'infoOverlay', 'receiptOverlay'];
-    return overlayIds.some((id) => !document.getElementById(id).classList.contains('hidden'));
+    const overlayIds = ['pauseOverlay', 'settingsOverlay', 'almanacOverlay', 'prepOverlay', 'rentOverlay', 'storyOverlay', 'achOverlay', 'endingOverlay', 'infoOverlay', 'receiptOverlay'];
+    return overlayIds.some((id) => !document.getElementById(id)?.classList.contains('hidden'));
   }
 
   hideAllOverlays() {
-    ['mainMenu', 'pauseOverlay', 'settingsOverlay', 'almanacOverlay', 'prepOverlay', 'infoOverlay', 'receiptOverlay'].forEach((id) => {
-      document.getElementById(id).classList.add('hidden');
+    ['mainMenu', 'pauseOverlay', 'settingsOverlay', 'almanacOverlay', 'prepOverlay', 'rentOverlay', 'storyOverlay', 'achOverlay', 'endingOverlay', 'infoOverlay', 'receiptOverlay'].forEach((id) => {
+      document.getElementById(id)?.classList.add('hidden');
     });
   }
 
@@ -627,7 +656,14 @@ class SpaceNoodleGame {
         postcards: this.postcards,
         recipeCards: this.recipeCards,
         lastMoongranBowl: this.lastMoongranBowl,
-        luckyCharms: this.luckyCharms
+        luckyCharms: this.luckyCharms,
+        stock: this.stock,
+        upgrades: this.upgrades,
+        dailySpecial: this.dailySpecial,
+        rentDiscount: this.rentDiscount,
+        endlessMode: this.endlessMode,
+        achievements: [...this.achievements],
+        seenCutscenes: [...this.seenCutscenes]
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       this.checkContinueButton();
@@ -649,6 +685,14 @@ class SpaceNoodleGame {
       this.recipeCards = data.recipeCards || [];
       this.lastMoongranBowl = data.lastMoongranBowl || null;
       this.luckyCharms = data.luckyCharms || 0;
+      this.stock = data.stock ? { ...this.createStarterStock(), ...data.stock } : this.createStarterStock();
+      this.upgrades = { cooker: 0, sweetSpot: 0, seats: 0, sousBot: 0, neon: 0, ...(data.upgrades || {}) };
+      this.dailySpecial = data.dailySpecial || 'solar_miso';
+      this.rentDiscount = data.rentDiscount || 0;
+      this.endlessMode = !!data.endlessMode;
+      this.achievements = new Set(data.achievements || []);
+      this.seenCutscenes = new Set(data.seenCutscenes || []);
+      this.maxSeats = 3 + (this.upgrades.seats || 0);
       return true;
     } catch (_) {
       return false;
@@ -711,6 +755,30 @@ class SpaceNoodleGame {
     document.getElementById('btnCloseInfo').addEventListener('click', () => {
       document.getElementById('infoOverlay').classList.add('hidden');
     });
+    document.getElementById('btnAchievements')?.addEventListener('click', () => {
+      this.audio.init();
+      this.openAchievements();
+    });
+    document.getElementById('btnCloseAch')?.addEventListener('click', () => {
+      document.getElementById('achOverlay').classList.add('hidden');
+    });
+    document.getElementById('btnCloseStory')?.addEventListener('click', () => {
+      this.audio.playClick();
+      document.getElementById('storyOverlay').classList.add('hidden');
+    });
+    document.getElementById('btnEnterEndless')?.addEventListener('click', () => {
+      this.audio.playFanfare();
+      this.endlessMode = true;
+      document.getElementById('endingOverlay').classList.add('hidden');
+      this.day++;
+      this.saveGame();
+      this.openMorningPrep();
+    });
+    document.getElementById('btnEndingMenu')?.addEventListener('click', () => {
+      this.endlessMode = true;
+      this.saveGame();
+      this.showMainMenu();
+    });
 
     // Pause Menu
     document.getElementById('btnPause').addEventListener('click', () => this.togglePause());
@@ -753,9 +821,25 @@ class SpaceNoodleGame {
     document.getElementById('btnCloseAlmanac').addEventListener('click', () => {
       document.getElementById('almanacOverlay').classList.add('hidden');
     });
+    document.getElementById('tabPrepStock')?.addEventListener('click', () => {
+      this.prepTab = 'stock';
+      this.renderMorningPrep();
+    });
+    document.getElementById('tabPrepUpgrades')?.addEventListener('click', () => {
+      this.prepTab = 'upgrades';
+      this.renderMorningPrep();
+    });
+    document.getElementById('selDailySpecial')?.addEventListener('change', (e) => {
+      this.dailySpecial = e.target.value;
+      this.audio.playClick();
+    });
     document.getElementById('btnClosePrep').addEventListener('click', () => {
       document.getElementById('prepOverlay').classList.add('hidden');
+      if (this.prepMode === 'morning' && !this.tutorial.active) {
+        this.startServiceDay();
+      }
     });
+    document.getElementById('btnPayRent')?.addEventListener('click', () => this.payWeeklyRent());
 
     // Tutorial buttons
     document.getElementById('btnTutBack').addEventListener('click', () => {
@@ -773,9 +857,14 @@ class SpaceNoodleGame {
     // Receipt buttons
     document.getElementById('btnNextDay').addEventListener('click', () => {
       this.audio.playClick();
-      this.day++;
-      this.saveGame();
-      this.startServiceDay();
+      document.getElementById('receiptOverlay').classList.add('hidden');
+      if (this.day % 6 === 0) {
+        this.openRentScreen();
+      } else {
+        this.day++;
+        this.saveGame();
+        this.openMorningPrep();
+      }
     });
     document.getElementById('btnBackMenu').addEventListener('click', () => {
       this.audio.playClick();
@@ -789,6 +878,7 @@ class SpaceNoodleGame {
       const m = this.audio.toggleMute();
       e.target.textContent = m ? '🔇' : '🔊';
     });
+    document.getElementById('btnWipe')?.addEventListener('click', () => this.wipeSpills());
     document.getElementById('btnLights').addEventListener('click', () => {
       this.audio.init();
       this.lightsDim = !this.lightsDim;
@@ -869,6 +959,34 @@ class SpaceNoodleGame {
       }
     });
 
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.state !== 'service' || this.isFrozen()) return;
+      const x = e.clientX;
+      const y = e.clientY;
+      for (let i = this.zeroGOrbs.length - 1; i >= 0; i--) {
+        const o = this.zeroGOrbs[i];
+        if (Math.hypot(x - o.x, y - o.y) < 34) {
+          this.zeroGOrbs.splice(i, 1);
+          this.credits += 8;
+          this.audio.playTip();
+          this.spawnPopup('Caught! +8 ◈', x, y - 16, PALETTE.mint);
+          this.updateHUD();
+          return;
+        }
+      }
+      for (let i = this.spills.length - 1; i >= 0; i--) {
+        const s = this.spills[i];
+        if (Math.hypot(x - s.x, y - s.y) < 38) {
+          this.spills.splice(i, 1);
+          this.recalcCleanliness();
+          this.audio.playSplash();
+          this.spawnPopup('Wiped clean! ✨', x, y - 16, PALETTE.mint);
+          this.updateHUD();
+          return;
+        }
+      }
+    });
+
     window.addEventListener('pointermove', (e) => {
       this.pointer.x = e.clientX;
       this.pointer.y = e.clientY;
@@ -930,6 +1048,8 @@ class SpaceNoodleGame {
         this.cycleTicket(-1);
       } else if (key.toLowerCase() === KEYS.nextTicket) {
         this.cycleTicket(1);
+      } else if (key.toLowerCase() === KEYS.wipe) {
+        this.wipeSpills();
       } else if (key.toLowerCase() === KEYS.lights) {
         this.lightsDim = !this.lightsDim;
       } else if (key.toLowerCase() === KEYS.fullscreen) {
@@ -1034,7 +1154,117 @@ class SpaceNoodleGame {
         this.tutorial.notifyAction('upgrade');
       });
     }
+    this.prepMode = 'sandbox';
+    document.getElementById('stationNewsBox')?.classList.add('hidden');
+    document.getElementById('specialBar')?.classList.add('hidden');
+    document.getElementById('prepTabs')?.classList.add('hidden');
+    document.getElementById('btnClosePrep').textContent = 'Done';
     document.getElementById('prepOverlay').classList.remove('hidden');
+  }
+
+  openMorningPrep() {
+    this.prepMode = 'morning';
+    this.prepTab = 'stock';
+    document.getElementById('prepTitle').textContent = `Morning Prep — Day ${this.day}`;
+    const newsEl = document.getElementById('stationNewsBox');
+    if (newsEl) {
+      const news = GAME_DATA.stationNews[(this.day - 1) % GAME_DATA.stationNews.length];
+      newsEl.textContent = `📡 ${news}`;
+      newsEl.classList.remove('hidden');
+    }
+    const sel = document.getElementById('selDailySpecial');
+    if (sel) {
+      sel.innerHTML = GAME_DATA.broths.map((b) => `<option value="${b.id}" ${b.id === this.dailySpecial ? 'selected' : ''}>${b.icon} ${b.name}</option>`).join('');
+      document.getElementById('specialBar')?.classList.remove('hidden');
+    }
+    document.getElementById('prepTabs')?.classList.remove('hidden');
+    document.getElementById('btnClosePrep').textContent = 'Open Shop!';
+    this.renderMorningPrep();
+    document.getElementById('prepOverlay').classList.remove('hidden');
+  }
+
+  renderMorningPrep() {
+    const box = document.getElementById('prepItems');
+    box.innerHTML = '';
+    document.getElementById('tabPrepStock')?.classList.toggle('active', this.prepTab === 'stock');
+    document.getElementById('tabPrepUpgrades')?.classList.toggle('active', this.prepTab === 'upgrades');
+    document.getElementById('prepSub').textContent = `Credits: ◈ ${this.credits} • Stock up or upgrade before opening.`;
+
+    if (this.prepTab === 'stock') {
+      const allItems = [...GAME_DATA.broths, ...GAME_DATA.noodles, ...GAME_DATA.toppings];
+      allItems.forEach((item) => {
+        const cur = this.stock[item.id] ?? 0;
+        const cost = Math.max(4, Math.round(item.price * 1.4));
+        const row = document.createElement('div');
+        row.className = 'prep-entry';
+        row.innerHTML = `
+          <div><strong>${item.icon} ${item.name}</strong><br><small>In stock: ${cur} • +5 pack for ◈ ${cost}</small></div>
+          <button class="primary-btn small-btn" ${this.credits < cost ? 'disabled' : ''}>+5 (◈${cost})</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          if (this.credits < cost) return;
+          this.credits -= cost;
+          this.stock[item.id] = (this.stock[item.id] || 0) + 5;
+          this.audio.playClick();
+          this.updateHUD();
+          this.renderMorningPrep();
+        });
+        box.appendChild(row);
+      });
+    } else {
+      GAME_DATA.upgrades.forEach((u) => {
+        const lvl = this.upgrades[u.id] || 0;
+        const maxed = lvl >= u.maxLevel;
+        const cost = u.baseCost + lvl * 25;
+        const row = document.createElement('div');
+        row.className = 'prep-entry';
+        row.innerHTML = `
+          <div><strong>${u.icon} ${u.name} (Lv ${lvl}/${u.maxLevel})</strong><br><small>${u.desc}</small></div>
+          <button class="primary-btn small-btn" ${maxed || this.credits < cost ? 'disabled' : ''}>${maxed ? 'MAX' : `◈ ${cost}`}</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          if (maxed || this.credits < cost) return;
+          this.credits -= cost;
+          this.upgrades[u.id] = lvl + 1;
+          this.maxSeats = 3 + (this.upgrades.seats || 0);
+          this.audio.playPerfect();
+          this.updateHUD();
+          this.renderMorningPrep();
+        });
+        box.appendChild(row);
+      });
+    }
+  }
+
+  openRentScreen() {
+    const distIdx = Math.min(GAME_DATA.districts.length - 1, Math.floor((this.day - 1) / 6));
+    const district = GAME_DATA.districts[distIdx];
+    const netRent = Math.max(40, district.rent - this.rentDiscount);
+    const canAfford = this.credits >= netRent;
+    document.getElementById('rentQuote').textContent = canAfford
+      ? '“Splendid! Another week in business at Nebula Noodles.”'
+      : '“A little short, eh? I’ll take what you have and put the rest on Uncle Ladle’s tab!”';
+    document.getElementById('rentDetails').innerHTML = `
+      <div class="receipt-row"><span>District</span><b>${district.name}</b></div>
+      <div class="receipt-row"><span>Base Weekly Rent</span><b>◈ ${district.rent}</b></div>
+      <div class="receipt-row"><span>Zorp Favor Discount</span><b>−◈ ${this.rentDiscount}</b></div>
+      <div class="receipt-row"><span>Total Due</span><b>◈ ${netRent}</b></div>
+      <div class="receipt-row"><span>Your Credits</span><b>◈ ${this.credits}</b></div>
+    `;
+    document.getElementById('btnPayRent').textContent = canAfford ? `Pay ◈ ${netRent}` : 'Pay What I Can';
+    this.pendingRentDue = netRent;
+    document.getElementById('rentOverlay').classList.remove('hidden');
+  }
+
+  payWeeklyRent() {
+    const paid = Math.min(this.credits, this.pendingRentDue || 0);
+    this.credits -= paid;
+    this.rentDiscount = 0;
+    this.audio.playTip();
+    document.getElementById('rentOverlay').classList.add('hidden');
+    this.day++;
+    this.saveGame();
+    this.openMorningPrep();
   }
 
   resize() {
@@ -1061,6 +1291,10 @@ class SpaceNoodleGame {
     this.reputation = 2.0;
     this.streak = 0;
     this.discoveredSpecies = new Set();
+    this.stock = this.createStarterStock();
+    this.upgrades = { cooker: 0, sweetSpot: 0, seats: 0, sousBot: 0, neon: 0 };
+    this.maxSeats = 3;
+    this.rentDiscount = 0;
     this.saveGame();
     this.startServiceDay();
   }
@@ -1081,10 +1315,17 @@ class SpaceNoodleGame {
     this.dayTimer = DAY_DURATION;
     this.dayStats = this.emptyStats();
     this.dayReviews = [];
+    this.spills = [];
+    this.cleanliness = 100;
+    this.zeroGOrbs = [];
+    this.inspectorDone = false;
+    this.dayComplaints = 0;
+    this.rollDailyEvent();
+    if (!this.tutorial.active) this.maybeShowCutscene(this.day);
     this.customers = [];
     this.pendingTips = [];
     this.selectedCustomerId = null;
-    this.spawnTimer = 1.4;
+    this.spawnTimer = 3.8;
     this.bowl = this.createEmptyBowl();
     this.noodleCooker.active = false;
 
@@ -1100,6 +1341,16 @@ class SpaceNoodleGame {
   }
 
   endServiceDay() {
+    if (this.dayStats.served > 0 && this.dayComplaints === 0) this.unlockAchievement('zero_complaints');
+    if (this.dayStats.served >= 3 && this.dayComplaints === 0) this.unlockAchievement('perfect_day');
+    if (this.discoveredSpecies.size >= GAME_DATA.species.length) this.unlockAchievement('met_everyone');
+
+    if (this.day === 30 && !this.endlessMode) {
+      this.unlockAchievement('golden_ladle');
+      this.showEndingScreen();
+      return;
+    }
+
     this.state = 'receipt';
     this.saveGame();
     document.getElementById('recDay').textContent = this.day;
@@ -1144,13 +1395,15 @@ class SpaceNoodleGame {
     const n = GAME_DATA.noodles.find((x) => x.id === id);
     if (!n) return;
     const relaxedBonus = this.settings.relaxed || this.tutorial.active ? 0.08 : 0;
+    const upgradeSweet = (this.upgrades.sweetSpot || 0) * 0.04;
+    const speedMult = Math.max(0.5, 1 - (this.upgrades.cooker || 0) * 0.18);
     this.noodleCooker = {
       active: true,
       noodleId: n.id,
       progress: 0,
-      duration: n.cookTime,
-      sweetStart: Math.max(0.2, n.sweetStart - relaxedBonus),
-      sweetEnd: Math.min(0.92, n.sweetEnd + relaxedBonus)
+      duration: n.cookTime * speedMult,
+      sweetStart: Math.max(0.18, n.sweetStart - relaxedBonus - upgradeSweet),
+      sweetEnd: Math.min(0.94, n.sweetEnd + relaxedBonus + upgradeSweet)
     };
     this.audio.playSplash();
     this.refreshStationUI();
@@ -1229,7 +1482,10 @@ class SpaceNoodleGame {
     }
     if (seat === -1) return;
 
-    const sp = GAME_DATA.species[Math.floor(Math.random() * GAME_DATA.species.length)];
+    const dist = this.getCurrentDistrict();
+    const poolIds = dist.speciesPool || ['glorp', 'zeph', 'bolt9'];
+    const pickId = poolIds[Math.floor(Math.random() * poolIds.length)];
+    const sp = GAME_DATA.species.find((s) => s.id === pickId) || GAME_DATA.species[0];
     const wantBroth = sp.fixedBroth
       ? (GAME_DATA.broths.find((b) => b.id === sp.fixedBroth) || GAME_DATA.broths[0])
       : GAME_DATA.broths[Math.floor(Math.random() * GAME_DATA.broths.length)];
@@ -1294,13 +1550,22 @@ class SpaceNoodleGame {
     const donenessObj = GAME_DATA.doneness.find((d) => d.id === this.bowl.doneness) || { score: 50 };
     const speedBonus = Math.round((cust.patience / cust.maxPatience) * 10);
     const streakBonus = Math.min(10, this.streak * 2);
+    const cleanPenalty = this.cleanliness < 75 ? -10 : 0;
 
     let score = 0;
     if (ruleOk) score += 45;
     if (brothOk) score += 12;
     if (noodleOk) score += 12;
-    score += Math.round(donenessObj.score * 0.21) + speedBonus + streakBonus;
-    score = Math.min(100, score);
+    score += Math.round(donenessObj.score * 0.21) + speedBonus + streakBonus + cleanPenalty;
+    score = Math.max(0, Math.min(100, score));
+    if (!this.tutorial.active && Math.random() < 0.32 && this.spills.length < 4) {
+      this.spills.push({
+        x: this.w * (0.28 + Math.random() * 0.44),
+        y: this.h * (0.58 + Math.random() * 0.08),
+        r: 18 + Math.random() * 8
+      });
+      this.recalcCleanliness();
+    }
     const stars = Math.max(1, Math.min(5, Math.round(score / 20)));
 
     const seatX = this.getSeatX(cust.seat);
@@ -1323,9 +1588,18 @@ class SpaceNoodleGame {
       if (cust.species.id === 'moongran') {
         this.lastMoongranBowl = JSON.parse(JSON.stringify(this.bowl));
       }
+      if (cust.species.id === 'prismari') this.unlockAchievement('rainbow_bowl');
+      if (this.discoveredSpecies.size >= GAME_DATA.species.length) this.unlockAchievement('met_everyone');
 
-      const basePay = cust.species.basePay;
+      const festMult = this.activeEvent?.id === 'festival_day' ? 1.35 : 1;
+      const specialMult = (this.bowl.brothId === this.dailySpecial ? 1.25 : 1) * festMult;
+      const basePay = Math.round(cust.species.basePay * specialMult);
       this.credits += basePay;
+      if (!this.tutorial.active) {
+        if (this.bowl.brothId) this.stock[this.bowl.brothId] = Math.max(0, (this.stock[this.bowl.brothId] || 0) - 1);
+        if (this.bowl.noodleId) this.stock[this.bowl.noodleId] = Math.max(0, (this.stock[this.bowl.noodleId] || 0) - 1);
+        this.bowl.toppings.forEach((tid) => { this.stock[tid] = Math.max(0, (this.stock[tid] || 0) - 1); });
+      }
       const repGain = cust.species.id === 'zorblax' ? 0.45 : 0.15;
       this.reputation = Math.min(5, this.reputation + repGain);
       this.dayStats.served++;
@@ -1362,6 +1636,7 @@ class SpaceNoodleGame {
       this.tutorial.notifyAction('serve');
     } else {
       this.streak = 0;
+      this.dayComplaints++;
       const repLoss = cust.species.id === 'zorblax' ? 0.35 : 0.15;
       this.reputation = Math.max(1, this.reputation - repLoss);
       this.dayStats.repDelta -= repLoss;
@@ -1482,7 +1757,11 @@ class SpaceNoodleGame {
     const minsLeft = Math.max(0, Math.ceil(this.dayTimer));
     const m = Math.floor(minsLeft / 60);
     const s = String(minsLeft % 60).padStart(2, '0');
-    document.getElementById('hudDay').textContent = this.tutorial.active ? 'Day 1 (Guide)' : `Day ${this.day}`;
+    document.getElementById('hudDay').textContent = this.tutorial.active ? 'Day 1 (Guide)' : (this.endlessMode ? `Endless Day ${this.day}` : `Day ${this.day}/30`);
+    const distEl = document.getElementById('hudDistrict');
+    if (distEl) distEl.textContent = this.getCurrentDistrict().name;
+    const cleanEl = document.getElementById('hudClean');
+    if (cleanEl) cleanEl.textContent = `✨ ${this.cleanliness}%`;
     document.getElementById('hudClock').textContent = this.settings.relaxed ? 'Relaxed' : `${m}:${s}`;
     document.getElementById('hudCredits').textContent = `◈ ${this.credits}`;
     const gemsEl = document.getElementById('hudGems');
@@ -1496,6 +1775,46 @@ class SpaceNoodleGame {
 
   spawnPopup(text, x, y, color = PALETTE.noodle) {
     this.popups.push({ text, x, y, vy: -32, life: 2.1, maxLife: 2.1, color });
+  }
+
+  getCurrentDistrict() {
+    const idx = Math.min(GAME_DATA.districts.length - 1, Math.floor((this.day - 1) / 6));
+    return GAME_DATA.districts[idx];
+  }
+
+  rollDailyEvent() {
+    const banner = document.getElementById('eventBanner');
+    if (this.tutorial.active || this.day < 2) {
+      this.activeEvent = null;
+      banner?.classList.add('hidden');
+      return;
+    }
+    if (Math.random() < 0.65) {
+      this.activeEvent = GAME_DATA.events[Math.floor(Math.random() * GAME_DATA.events.length)];
+      if (banner) {
+        banner.textContent = `${this.activeEvent.name} — ${this.activeEvent.desc}`;
+        banner.classList.remove('hidden');
+      }
+      if (this.activeEvent.id === 'power_outage') this.lightsDim = true;
+    } else {
+      this.activeEvent = null;
+      banner?.classList.add('hidden');
+    }
+  }
+
+  recalcCleanliness() {
+    this.cleanliness = Math.max(40, 100 - this.spills.length * 15);
+    document.getElementById('btnWipe')?.classList.toggle('alert-wipe', this.spills.length > 0);
+  }
+
+  wipeSpills() {
+    this.audio.init();
+    if (!this.spills.length) return;
+    this.spills.pop();
+    this.recalcCleanliness();
+    this.audio.playSplash();
+    this.spawnPopup('Counter wiped! ✨', this.w * 0.5, this.h * 0.58, PALETTE.mint);
+    this.updateHUD();
   }
 
   getSeatX(seat) {
@@ -1564,16 +1883,66 @@ class SpaceNoodleGame {
       }
     }
 
+    if (this.botBuffTimer > 0) this.botBuffTimer = Math.max(0, this.botBuffTimer - dt);
+
+    // Meowtron station cat mascot visits occasionally
+    this.meowtronTimer -= dt;
+    if (this.meowtronTimer <= 0) {
+      this.meowtronVisible = !this.meowtronVisible;
+      this.meowtronTimer = this.meowtronVisible ? 12 : 24 + Math.random() * 16;
+    }
+
+    if (this.upgrades.sousBot >= 2 && this.spills.length > 0 && Math.random() < dt * 0.35) {
+      this.spills.pop();
+      this.recalcCleanliness();
+    }
+
+    if (this.activeEvent?.id === 'zero_gravity') {
+      if (this.zeroGOrbs.length < 3 && Math.random() < dt * 0.25) {
+        const icons = ['⭐', '🍄', '🌶️', '🥚', '🌱'];
+        this.zeroGOrbs.push({
+          x: this.w * (0.15 + Math.random() * 0.7),
+          y: this.h * 0.55,
+          vy: -22 - Math.random() * 14,
+          icon: icons[Math.floor(Math.random() * icons.length)]
+        });
+      }
+      this.zeroGOrbs = this.zeroGOrbs.filter((o) => {
+        o.y += o.vy * dt;
+        o.x += Math.sin(this.time * 2 + o.y * 0.03) * 14 * dt;
+        return o.y > 70;
+      });
+    }
+
+    if (this.activeEvent?.id === 'health_inspector' && !this.inspectorDone && this.dayTimer < DAY_DURATION * 0.5) {
+      this.inspectorDone = true;
+      if (this.cleanliness >= 85) {
+        this.credits += 30;
+        this.reputation = Math.min(5, this.reputation + 0.25);
+        this.audio.playPerfect();
+        this.spawnPopup('📋 Inspector Passed! +30 ◈ & +0.25★', this.w * 0.5, this.h * 0.32, PALETTE.mint);
+      } else {
+        this.reputation = Math.max(1, this.reputation - 0.25);
+        this.audio.playBad();
+        this.spawnPopup('📋 Inspector: Clean your counter! -0.25★', this.w * 0.5, this.h * 0.32, PALETTE.chili);
+      }
+      this.updateHUD();
+    }
     if (this.noodleCooker.active) {
       this.noodleCooker.progress += dt / this.noodleCooker.duration;
-      if (this.noodleCooker.progress >= 1) this.handleCookOrLift();
+      const midSweet = (this.noodleCooker.sweetStart + this.noodleCooker.sweetEnd) / 2;
+      if (!this.tutorial.active && (this.upgrades.sousBot >= 1 || this.botBuffTimer > 0) && this.noodleCooker.progress >= midSweet) {
+        this.handleCookOrLift();
+      } else if (this.noodleCooker.progress >= 1) {
+        this.handleCookOrLift();
+      }
     }
 
     if (!this.tutorial.active) {
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.customers.length < this.maxSeats) {
         this.spawnCustomer();
-        this.spawnTimer = 6.5 + Math.random() * 4.5;
+        this.spawnTimer = this.customers.length <= 1 ? 11 + Math.random() * 5 : 15 + Math.random() * 8;
       }
     }
 
@@ -1625,6 +1994,9 @@ class SpaceNoodleGame {
     this.drawDinerInterior(ctx);
     this.drawCustomers(ctx);
     this.drawCounterAndBowl(ctx);
+    this.drawSpillsAndOrbs(ctx);
+    this.drawSousBot(ctx);
+    this.drawMeowtron(ctx);
     this.drawNoodleMiniGame(ctx);
     this.drawPopups(ctx);
 
@@ -1729,7 +2101,8 @@ class SpaceNoodleGame {
     cGrad.addColorStop(1, '#3a2d25');
     ctx.fillStyle = cGrad;
     ctx.fillRect(0, counterY, this.w, this.h - counterY);
-    ctx.fillStyle = '#a38f7c';
+    const skin = GAME_DATA.districtSkins[this.getCurrentDistrict().id] || { trim: '#a38f7c' };
+    ctx.fillStyle = skin.trim;
     ctx.fillRect(0, counterY, this.w, 6);
   }
 
@@ -1854,6 +2227,153 @@ class SpaceNoodleGame {
         ctx.fill();
       });
     }
+  }
+
+  drawSpillsAndOrbs(ctx) {
+    if (this.state !== 'service') return;
+    this.spills.forEach((s) => {
+      ctx.fillStyle = 'rgba(232, 168, 56, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(s.x, s.y, s.r, s.r * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'center';
+    this.zeroGOrbs.forEach((o) => {
+      ctx.fillStyle = 'rgba(17, 138, 178, 0.38)';
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.noodle;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillText(o.icon, o.x, o.y + 8);
+    });
+  }
+
+  drawSousBot(ctx) {
+    if (this.state !== 'service' || (this.upgrades.sousBot < 1 && this.botBuffTimer <= 0)) return;
+    const bx = this.w * 0.14;
+    const by = this.h * 0.54 + Math.sin(this.time * 4) * 3;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.fillStyle = PALETTE.sky;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.paper;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Antenna
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(0, -32);
+    ctx.stroke();
+    ctx.fillStyle = this.botBuffTimer > 0 ? PALETTE.chili : PALETTE.mint;
+    ctx.beginPath();
+    ctx.arc(0, -34, 4, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = PALETTE.noodle;
+    ctx.beginPath();
+    ctx.arc(-7, -2, 3.5, 0, Math.PI * 2);
+    ctx.arc(7, -2, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  maybeShowCutscene(dayNum) {
+    const scene = GAME_DATA.storyCutscenes?.[dayNum];
+    if (!scene || this.seenCutscenes.has(dayNum)) return;
+    this.seenCutscenes.add(dayNum);
+    document.getElementById('storySpeaker').textContent = scene.speaker;
+    document.getElementById('storyTitle').textContent = scene.title;
+    document.getElementById('storyText').textContent = scene.text;
+    document.getElementById('storyOverlay').classList.remove('hidden');
+  }
+
+  unlockAchievement(id) {
+    if (this.achievements.has(id)) return;
+    this.achievements.add(id);
+    const ach = GAME_DATA.achievements?.find((a) => a.id === id);
+    if (ach) {
+      this.audio.playFanfare();
+      this.spawnPopup(`🏆 Achievement: ${ach.name}!`, this.w * 0.5, this.h * 0.25, PALETTE.noodle);
+    }
+  }
+
+  openAchievements() {
+    const list = document.getElementById('achList');
+    if (!list) return;
+    list.innerHTML = '';
+    (GAME_DATA.achievements || []).forEach((a) => {
+      const done = this.achievements.has(a.id);
+      const row = document.createElement('div');
+      row.className = 'almanac-entry ' + (done ? 'ach-unlocked' : 'ach-locked');
+      row.innerHTML = `
+        <span style="font-size:24px;">${done ? a.icon : '🔒'}</span>
+        <div style="flex:1"><strong>${a.name}</strong><br><small>${a.desc}</small></div>
+        <b>${done ? '✓' : ''}</b>
+      `;
+      list.appendChild(row);
+    });
+    document.getElementById('achOverlay').classList.remove('hidden');
+  }
+
+  showEndingScreen() {
+    this.state = 'receipt';
+    this.audio.playFanfare();
+    let endKey = 'little_shop';
+    if (this.credits >= 250 && this.reputation >= 4.0) endKey = 'golden_ladle';
+    else if (this.reputation >= 3.8) endKey = 'heart_of_station';
+    const end = GAME_DATA.endings[endKey];
+    document.getElementById('endingTitle').textContent = end.title;
+    document.getElementById('endingText').textContent = end.text;
+    document.getElementById('endingStats').innerHTML = `
+      <div class="receipt-row"><span>Final Credits</span><b>◈ ${this.credits}</b></div>
+      <div class="receipt-row"><span>Final Reputation</span><b>★ ${this.reputation.toFixed(1)}</b></div>
+      <div class="receipt-row"><span>Species Discovered</span><b>${this.discoveredSpecies.size}/${GAME_DATA.species.length}</b></div>
+      <div class="receipt-row"><span>Achievements</span><b>${this.achievements.size}/${GAME_DATA.achievements.length}</b></div>
+    `;
+    document.getElementById('endingOverlay').classList.remove('hidden');
+    this.saveGame();
+  }
+
+  drawMeowtron(ctx) {
+    if (this.state !== 'service' || !this.meowtronVisible) return;
+    const mx = this.w * 0.87;
+    const my = this.h * 0.55;
+    ctx.save();
+    ctx.translate(mx, my);
+    // Body
+    ctx.fillStyle = '#f6e7c8';
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 18, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Head & Ears
+    ctx.beginPath();
+    ctx.arc(0, -10, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-10, -18); ctx.lineTo(-6, -28); ctx.lineTo(-1, -19);
+    ctx.moveTo(10, -18); ctx.lineTo(6, -28); ctx.lineTo(1, -19);
+    ctx.fill();
+    // Eyes
+    ctx.fillStyle = '#1a1b4b';
+    ctx.beginPath();
+    ctx.arc(-4, -11, 2, 0, Math.PI * 2);
+    ctx.arc(4, -11, 2, 0, Math.PI * 2);
+    ctx.fill();
+    // Tiny collar
+    ctx.strokeStyle = PALETTE.pink;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-8, -1); ctx.lineTo(8, -1);
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawNoodleMiniGame(ctx) {

@@ -90,6 +90,7 @@
           <button class="menu-btn" id="btnHowToPlay">How to Play</button>
           <button class="menu-btn" id="btnAlmanac">Almanac</button>
           <button class="menu-btn" id="btnSettings">Settings</button>
+          <button class="menu-btn" id="btnAchievements">Achievements</button>
           <button class="menu-btn" id="btnCredits">Credits</button>
         </div>
         <p class="content-note">Cozy sci-fi comedy. Relaxed Mode available.</p>
@@ -170,13 +171,36 @@
       </div>
     </div>
 
-    <!-- Sandbox Prep / Upgrade Modal (Used in Tutorial Steps 10 & 11; Expanded in Stage 4) -->
+    <!-- Morning Prep & Upgrades Overlay (Stage 4 + Tutorial Sandbox) -->
     <div id="prepOverlay" class="overlay hidden">
-      <div class="paper-card">
-        <h2 id="prepTitle">Morning Prep &amp; Upgrades</h2>
+      <div class="paper-card prep-card">
+        <h2 id="prepTitle">Morning Prep — Day 1</h2>
+        <div id="stationNewsBox" class="news-banner hidden"></div>
+        <div id="specialBar" class="special-bar hidden">
+          <span><b>Daily Special (+25% Pay):</b></span>
+          <select id="selDailySpecial"></select>
+        </div>
+        <div id="prepTabs" class="almanac-tabs hidden">
+          <button class="menu-btn small-btn active" id="tabPrepStock">📦 Stock</button>
+          <button class="menu-btn small-btn" id="tabPrepUpgrades">⚙️ Upgrades</button>
+        </div>
         <p id="prepSub" class="almanac-sub">Stock up on ingredients or upgrade your stall.</p>
         <div id="prepItems" class="prep-list"></div>
-        <button class="primary-btn" id="btnClosePrep">Done</button>
+        <div class="receipt-actions">
+          <button class="primary-btn" id="btnClosePrep">Open Shop!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End-of-Week Rent Overlay (Landlord Zorp) -->
+    <div id="rentOverlay" class="overlay hidden">
+      <div class="paper-card">
+        <h2>📜 Weekly Rent — Landlord Zorp</h2>
+        <p id="rentQuote" class="almanac-sub">“Time to pay up for your cozy corner of the station!”</p>
+        <div id="rentDetails" class="receipt-lines"></div>
+        <div class="receipt-actions">
+          <button class="primary-btn" id="btnPayRent">Pay Rent</button>
+        </div>
       </div>
     </div>
 
@@ -188,6 +212,39 @@
         <div class="receipt-actions">
           <button class="primary-btn" id="btnNextDay">Next Day</button>
           <button class="menu-btn" id="btnBackMenu">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Story Cutscene Overlay -->
+    <div id="storyOverlay" class="overlay hidden">
+      <div class="paper-card story-card">
+        <div class="story-speaker" id="storySpeaker">💌 Uncle Ladle</div>
+        <h2 id="storyTitle">Welcome to Nebula Noodles</h2>
+        <p id="storyText" class="info-body"></p>
+        <button class="primary-btn" id="btnCloseStory">Continue</button>
+      </div>
+    </div>
+
+    <!-- Achievements Overlay -->
+    <div id="achOverlay" class="overlay hidden">
+      <div class="paper-card">
+        <h2>🏆 Achievements</h2>
+        <div id="achList" class="almanac-list"></div>
+        <button class="primary-btn" id="btnCloseAch">Close</button>
+      </div>
+    </div>
+
+    <!-- Day 30 Ending & Epilogue Overlay -->
+    <div id="endingOverlay" class="overlay hidden">
+      <div class="paper-card ending-card">
+        <div class="menu-badge" style="color:#7b5ea7;">DAY 30 FINALE</div>
+        <h2 id="endingTitle">The Golden Ladle</h2>
+        <p id="endingText" class="info-body"></p>
+        <div id="endingStats" class="receipt-lines"></div>
+        <div class="receipt-actions">
+          <button class="primary-btn" id="btnEnterEndless">∞ Endless Mode</button>
+          <button class="menu-btn" id="btnEndingMenu">Main Menu</button>
         </div>
       </div>
     </div>

@@ -618,3 +618,56 @@ body.reduce-motion * {
   vertical-align: middle;
   border: 1px solid rgba(0, 0, 0, 0.35);
 }
+
+/* === STAGE 4 STYLES (PREP, NEWS, SPECIALS, RENT) === */
+.prep-card { width: min(520px, 94vw); }
+.news-banner {
+  background: rgba(17, 138, 178, 0.14);
+  border: 2px dashed var(--sky);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.84em;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.special-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 209, 102, 0.25);
+  border-radius: 10px;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  font-size: 0.85em;
+}
+.special-bar select {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 2px solid #b9a47c;
+  font-weight: 700;
+  background: #fff;
+}
+.stock-badge {
+  font-size: 0.72em;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(15, 16, 48, 0.55);
+  color: var(--noodle);
+}
+.stock-badge.low { background: var(--chili); color: #fff; }
+
+/* === STAGE 6 STYLES (STORY, ENDINGS, ACHIEVEMENTS) === */
+.story-card, .ending-card { width: min(490px, 92vw); }
+.story-speaker {
+  display: inline-block;
+  background: var(--space-mid);
+  color: var(--noodle);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.82em;
+  margin-bottom: 6px;
+}
+.ach-unlocked { border-color: var(--mint) !important; background: rgba(6, 214, 160, 0.14) !important; }
+.ach-locked { opacity: 0.6; }

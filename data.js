@@ -167,6 +167,79 @@ const GAME_DATA = {
     { id: 'grand_concourse', name: 'The Grand Concourse', days: [25, 30], rent: 380, speciesPool: ['glorp', 'prismari', 'pyrox', 'hivetwins', 'whisperer', 'floater', 'queen'] }
   ],
 
+  upgrades: [
+    { id: 'cooker', name: 'Turbo Noodle Cooker', icon: '⚡', desc: 'Cooks noodles 20% faster per level.', baseCost: 35, maxLevel: 3 },
+    { id: 'sweetSpot', name: 'Precision Strainer', icon: '🎯', desc: 'Widens the green Perfect noodle arc.', baseCost: 30, maxLevel: 3 },
+    { id: 'seats', name: 'Extra Counter Stool', icon: '🪑', desc: 'Adds +1 customer seat (max 4).', baseCost: 55, maxLevel: 1 },
+    { id: 'sousBot', name: 'Sous-Bot 9 Auto-Lift', icon: '🤖', desc: 'Sous-Bot 9 auto-lifts noodles inside the green arc!', baseCost: 65, maxLevel: 2 },
+    { id: 'neon', name: 'Deluxe Neon Sign', icon: '✨', desc: '+15% base tip value from happy guests.', baseCost: 45, maxLevel: 2 }
+  ],
+
+  storyCutscenes: {
+    1: {
+      speaker: '💌 Uncle Ladle',
+      title: 'A Letter from Uncle Ladle',
+      text: '“My dear chef! Nebula Noodles is yours now. Keep Landlord Zorp happy, learn every alien’s secret food rule, and don’t let Chef Vortex from Galactic Ramen Corp steal our cozy corner of the station!”'
+    },
+    7: {
+      speaker: '📜 Landlord Zorp',
+      title: 'Welcome to Market Ring!',
+      text: '“Not bad! You survived Docking Bay Alley. Market Ring has pickier guests—Prismari crystal folk, Squidlings, and sweet Moongrans. Serve me a Warm or Hot bowl when I drop by and I’ll shave credits off your rent!”'
+    },
+    13: {
+      speaker: '👨‍🍳 Chef Vortex (Rival)',
+      title: 'Galactic Ramen Corp Arrives',
+      text: '“Still boiling broth by hand? Cute. In Embassy Row you’ll face Zorblax the Critic and fiery Pyrox guests. Let’s see if your tiny stall survives until the Golden Ladle Cook-Off on Day 30!”'
+    },
+    19: {
+      speaker: '🤖 Sous-Bot 9',
+      title: 'Lantern Quarter Lights',
+      text: '“BEEP! Lantern Quarter is full of shy Whisperers (dim the lights with 💡) and ceiling-booth Floaters (use 🚀 Tube). Stay calm—you’ve got this!”'
+    },
+    25: {
+      speaker: '👑 Station Announcement',
+      title: 'The Grand Concourse',
+      text: '“Final week! Her Radiance the Nebula Queen is visiting the Grand Concourse. Impress everyone and prepare for Chef Vortex’s Day 30 Golden Ladle Championship!”'
+    },
+    30: {
+      speaker: '👨‍🍳 Chef Vortex — FINAL COOK-OFF',
+      title: 'The Golden Ladle Championship!',
+      text: '“This is it! Day 30! Every bowl you serve today is judged for the Golden Ladle. Show the whole station what Nebula Noodles is made of!”'
+    }
+  },
+
+  endings: {
+    golden_ladle: {
+      title: '🏆 Ending 1: The Golden Ladle',
+      text: 'You beat Chef Vortex in a landslide! With a thriving bank account and a 4+ star reputation, you buy the stall outright from Zorp and hang the Golden Ladle above the counter. Uncle Ladle sends a tearful postcard from the Nebula Spa. Endless Mode is now unlocked!'
+    },
+    heart_of_station: {
+      title: '💖 Ending 2: Heart of the Station',
+      text: 'Even without corporate millions, your kindness and sky-high reputation won over every species on the station. The neighborhood pools together to keep Nebula Noodles open forever—and even Chef Vortex sneaks in for a midnight bowl. Endless Mode is now unlocked!'
+    },
+    little_shop: {
+      title: '🍜 Ending 3: The Little Shop That Could',
+      text: 'Credits were tight and the rush was wild, but you kept the broth warm for all 30 days. Regulars still pack the stools every night, trading stories under the soft neon glow. Your cozy little stall lives on—Endless Mode is now unlocked!'
+    }
+  },
+
+  achievements: [
+    { id: 'perfect_day', name: 'Perfect Day', icon: '🌟', desc: 'Serve 3+ bowls in a day with zero mistakes.' },
+    { id: 'met_everyone', name: 'Met Everyone', icon: '👽', desc: 'Discover all 14 alien species in the Almanac.' },
+    { id: 'rainbow_bowl', name: 'Rainbow Bowl', icon: '🌈', desc: 'Serve a valid Rainbow-order bowl to a Prismari.' },
+    { id: 'zero_complaints', name: 'Zero Complaints', icon: '😊', desc: 'Finish a full service shift with 0 unhappy guests.' },
+    { id: 'golden_ladle', name: 'Golden Ladle Champion', icon: '🏆', desc: 'Complete Day 30 and unlock Endless Mode.' }
+  ],
+
+  stationNews: [
+    'Station News: A tour bus of Glorps just docked—keep the chiller handy!',
+    'Station News: Wind-surfing Zephs are passing through. Watch out for round toppings!',
+    'Station News: Bolt-9 maintenance crew on lunch break—exact 3 toppings + Perfect noodles.',
+    'Station News: Prismari crystal traders spotted in the market—Red → Yellow → Green!',
+    'Station News: Pyrox engineers craving Comet Chili at Spice 5 Scorching!',
+    'Station News: Landlord Zorp is inspecting stalls today. A Warm or Hot bowl lowers rent!'
+  ],
+
   // Updated Interactive Tutorial (aligned with Live Ticket Checklists & Simplified Recipes)
   tutorialSteps: [
     {
