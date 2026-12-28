@@ -16,6 +16,8 @@
         <div class="hud-pill" id="hudDay">Day 1</div>
         <div class="hud-pill" id="hudClock">3:15</div>
         <div class="hud-pill hud-credits" id="hudCredits">◈ 50</div>
+        <div class="hud-pill hud-gems" id="hudGems">💎 0</div>
+        <div class="hud-pill" id="hudStreak">🔥 0</div>
         <div class="hud-pill" id="hudStars">★ 2.0</div>
         <div class="hud-pill" id="hudRent">Rent in 6d</div>
       </div>
@@ -70,6 +72,7 @@
         </div>
         <div class="serve-row">
           <button class="secondary-btn" id="btnTrash" title="Discard Bowl">🗑</button>
+          <button class="secondary-btn tube-btn" id="btnTube" title="Send via Ceiling Tube (Floaters)">🚀 Tube</button>
           <button class="serve-btn" id="btnServe">Serve <span class="key-hint" data-key="serve"></span></button>
         </div>
       </section>
@@ -158,6 +161,10 @@
       <div class="paper-card almanac-card">
         <h2>Alien Almanac</h2>
         <p class="almanac-sub">Field guide to station regulars &amp; their secret food rules.</p>
+        <div class="almanac-tabs">
+          <button class="menu-btn small-btn active" id="tabAlmSpecies">Species (0/14)</button>
+          <button class="menu-btn small-btn" id="tabAlmLoot">Postcards &amp; Cards</button>
+        </div>
         <div id="almanacList" class="almanac-list"></div>
         <button class="primary-btn" id="btnCloseAlmanac">Close Almanac</button>
       </div>

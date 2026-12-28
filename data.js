@@ -1,5 +1,5 @@
 // ============================================================
-// SPACE NOODLE SHOP — GAME DATA (Editable Objects)
+// SPACE NOODLE SHOP — SIMPLIFIED RECIPES & UPDATED TUTORIAL
 // ============================================================
 
 const GAME_DATA = {
@@ -18,224 +18,177 @@ const GAME_DATA = {
     { id: 'soft', label: 'Soft', score: 65 }
   ],
 
-  // Stage 1-2: 3 Broths
+  // 4 distinct, easy-to-remember Broths
   broths: [
-    {
-      id: 'solar_miso',
-      name: 'Solar Miso',
-      short: 'Miso',
-      color: '#e8a838',
-      icon: '☀️',
-      price: 8,
-      tags: ['yellow', 'savory']
-    },
-    {
-      id: 'void_veggie',
-      name: 'Void Veggie',
-      short: 'Veggie',
-      color: '#3a7d44',
-      icon: '🌿',
-      price: 7,
-      tags: ['green', 'light']
-    },
-    {
-      id: 'comet_chili',
-      name: 'Comet Chili',
-      short: 'Chili',
-      color: '#d93848',
-      icon: '☄️',
-      price: 10,
-      tags: ['red', 'spicy']
-    }
+    { id: 'solar_miso', name: 'Solar Miso', short: 'Miso', color: '#e8a838', icon: '☀️', price: 8, tags: ['yellow', 'savory'] },
+    { id: 'void_veggie', name: 'Void Veggie', short: 'Veggie', color: '#3a7d44', icon: '🌿', price: 7, tags: ['green', 'light'] },
+    { id: 'comet_chili', name: 'Comet Chili', short: 'Chili', color: '#d93848', icon: '☄️', price: 10, tags: ['red', 'spicy'] },
+    { id: 'frostbite_pho', name: 'Frostbite Pho', short: 'Pho', color: '#6ec6e6', icon: '❄️', price: 9, tags: ['blue', 'cold'] }
   ],
 
-  // Stage 1-2: 2 Noodles
+  // 3 clear Noodle types
   noodles: [
-    {
-      id: 'stardust_ramen',
-      name: 'Stardust Ramen',
-      short: 'Ramen',
-      color: '#ffd166',
-      icon: '🍜',
-      cookTime: 3.2,
-      sweetStart: 0.56,
-      sweetEnd: 0.78,
-      price: 5,
-      tags: ['thin', 'yellow']
-    },
-    {
-      id: 'rocket_udon',
-      name: 'Rocket Udon',
-      short: 'Udon',
-      color: '#f6e7c8',
-      icon: '🍥',
-      cookTime: 4.5,
-      sweetStart: 0.60,
-      sweetEnd: 0.80,
-      price: 6,
-      tags: ['thick', 'white']
-    }
+    { id: 'stardust_ramen', name: 'Stardust Ramen', short: 'Ramen', color: '#ffd166', icon: '🍜', cookTime: 3.0, sweetStart: 0.54, sweetEnd: 0.80, price: 5, tags: ['thin', 'yellow'] },
+    { id: 'rocket_udon', name: 'Rocket Udon', short: 'Udon', color: '#f6e7c8', icon: '🍥', cookTime: 4.0, sweetStart: 0.58, sweetEnd: 0.82, price: 6, tags: ['thick', 'white'] },
+    { id: 'rainbow_sparkle', name: 'Rainbow Sparkle', short: 'Rainbow', color: '#ff8fc2', icon: '🌈', cookTime: 3.4, sweetStart: 0.56, sweetEnd: 0.80, price: 8, tags: ['rainbow', 'festive'] }
   ],
 
-  // Stage 1-2: 5 Toppings
+  // 6 crystal-clear Toppings (clear Red / Yellow / Green / Pink colors & Round / Long / Star shapes)
   toppings: [
-    {
-      id: 'moon_mushrooms',
-      name: 'Moon Mushrooms',
-      short: 'Shroom',
-      icon: '🍄',
-      shape: 'round',
-      color: '#d8c3a5',
-      price: 3,
-      tags: ['round', 'earthy']
-    },
-    {
-      id: 'comet_eggs',
-      name: 'Comet Eggs',
-      short: 'Egg',
-      icon: '🥚',
-      shape: 'round',
-      color: '#ffe599',
-      price: 3,
-      tags: ['round', 'yellow']
-    },
-    {
-      id: 'space_scallions',
-      name: 'Space Scallions',
-      short: 'Scallion',
-      icon: '🌱',
-      shape: 'long',
-      color: '#06d6a0',
-      price: 2,
-      tags: ['green', 'long']
-    },
-    {
-      id: 'plasma_peppers',
-      name: 'Plasma Peppers',
-      short: 'Pepper',
-      icon: '🌶️',
-      shape: 'long',
-      color: '#ef476f',
-      price: 4,
-      tags: ['red', 'spicy', 'long']
-    },
-    {
-      id: 'starfruit_slices',
-      name: 'Starfruit Slices',
-      short: 'Starfruit',
-      icon: '⭐',
-      shape: 'star',
-      color: '#ffd166',
-      price: 4,
-      tags: ['star', 'yellow', 'sweet']
-    }
+    { id: 'plasma_peppers', name: 'Plasma Peppers', short: 'Pepper', icon: '🌶️', shape: 'long', colorName: 'red', color: '#ef476f', price: 4, tags: ['red', 'spicy', 'long'] },
+    { id: 'starfruit_slices', name: 'Starfruit', short: 'Starfruit', icon: '⭐', shape: 'star', colorName: 'yellow', color: '#ffd166', price: 4, tags: ['star', 'yellow', 'sweet'] },
+    { id: 'space_scallions', name: 'Scallions', short: 'Scallion', icon: '🌱', shape: 'long', colorName: 'green', color: '#06d6a0', price: 2, tags: ['green', 'long'] },
+    { id: 'moon_mushrooms', name: 'Mushrooms', short: 'Shroom', icon: '🍄', shape: 'round', colorName: 'brown', color: '#d8c3a5', price: 3, tags: ['round', 'earthy'] },
+    { id: 'comet_eggs', name: 'Comet Eggs', short: 'Egg', icon: '🥚', shape: 'round', colorName: 'yellow', color: '#ffe599', price: 3, tags: ['round', 'yellow'] },
+    { id: 'nebula_fishcakes', name: 'Fish Cakes', short: 'Fishcake', icon: '🍥', shape: 'round', colorName: 'pink', color: '#ff8fc2', price: 4, tags: ['round', 'pink'] }
   ],
 
-  // Stage 1-2: 3 Species
+  // Simple 3-step rainbow: Red -> Yellow -> Green
+  rainbowOrder: ['red', 'yellow', 'green', 'pink'],
+
   species: [
     {
-      id: 'glorp',
-      name: 'Glorp',
-      plural: 'Glorps',
-      color: '#4cc9f0',
-      accent: '#90e0ef',
-      silhouette: 'blob',
-      patience: 62,
-      basePay: 22,
-      catchphrase: 'Blub... keep it frosty!',
-      likeLine: 'Ooh, refreshingly chilly!',
-      dislikeLine: 'Yikes! Too steamy for my jelly!',
-      hintIcon: '❄️',
-      tipStyle: 'sparkle_cold',
-      voicePitch: 240,
-      rule: {
-        type: 'all',
-        rules: [
-          { type: 'temp_in', values: ['frozen', 'cool'] },
-          { type: 'no_steam' }
-        ],
-        summary: 'Only COLD food (Frozen or Cool), no steam.'
-      }
+      id: 'glorp', name: 'Glorp', color: '#4cc9f0', accent: '#90e0ef', silhouette: 'blob',
+      patience: 65, basePay: 22, voicePitch: 240, hintIcon: '❄️', tipType: 'sparkle_credits',
+      catchphrase: 'Keep it cold, no steam!', likeLine: 'Ooh, refreshingly chilly!', dislikeLine: 'Too hot! Set Temp to Cool or Frozen!',
+      rule: { type: 'all', rules: [{ type: 'temp_in', values: ['frozen', 'cool'] }, { type: 'no_steam' }], summary: 'Temp: Cool or Frozen (no steam).' }
     },
     {
-      id: 'zeph',
-      name: 'Zeph',
-      plural: 'Zephs',
-      color: '#a8dadc',
-      accent: '#f1faee',
-      silhouette: 'wisp',
-      patience: 50,
-      basePay: 24,
-      catchphrase: 'Breezy bowls only, quick!',
-      likeLine: 'Light as a solar wind!',
-      dislikeLine: 'Ew, spheres! Too heavy!',
-      hintIcon: '🚫⚪',
-      tipStyle: 'speed',
-      voicePitch: 420,
-      rule: {
-        type: 'no_topping_tag',
-        tag: 'round',
-        summary: 'NO round toppings.'
-      }
+      id: 'zeph', name: 'Zeph', color: '#a8dadc', accent: '#f1faee', silhouette: 'wisp',
+      patience: 55, basePay: 24, voicePitch: 420, hintIcon: '🚫⚪', tipType: 'speed_credits',
+      catchphrase: 'No round toppings, please!', likeLine: 'Light as a solar wind!', dislikeLine: 'Ew, round toppings! Use Long or Star only.',
+      rule: { type: 'no_topping_tag', tag: 'round', summary: 'NO round toppings (use Long or Star).' }
     },
     {
-      id: 'bolt9',
-      name: 'Bolt-9',
-      plural: 'Bolt-9s',
-      color: '#adb5bd',
-      accent: '#ffd166',
-      silhouette: 'robot',
-      patience: 56,
-      basePay: 26,
-      catchphrase: 'CALIBRATING NOODLE PRECISION.',
-      likeLine: 'OPTIMAL RATIO ACHIEVED. BEEP!',
-      dislikeLine: 'ERROR: REQUIRE 3 TOPPINGS + PERFECT NOODLES.',
-      hintIcon: '⚙️3',
-      tipStyle: 'perfectionist',
-      voicePitch: 170,
+      id: 'bolt9', name: 'Bolt-9', color: '#adb5bd', accent: '#ffd166', silhouette: 'robot',
+      patience: 60, basePay: 26, voicePitch: 170, hintIcon: '⚙️3', tipType: 'perfect_credits',
+      catchphrase: '3 toppings + Perfect noodles.', likeLine: 'OPTIMAL RATIO ACHIEVED!', dislikeLine: 'Need EXACTLY 3 toppings + Perfect noodles.',
+      rule: { type: 'all', rules: [{ type: 'topping_count_exact', count: 3 }, { type: 'doneness_is', value: 'perfect' }], summary: 'EXACTLY 3 toppings + Perfect noodles.' }
+    },
+    {
+      id: 'prismari', name: 'Prismari', color: '#ff8fc2', accent: '#ffd166', silhouette: 'crystal',
+      patience: 62, basePay: 28, voicePitch: 510, hintIcon: '🌈', tipType: 'gems',
+      catchphrase: 'Red, then Yellow, then Green!', likeLine: 'Dazzling rainbow! Take these gems.', dislikeLine: 'Add toppings in order: Red 🌶️ → Yellow ⭐/🥚 → Green 🌱.',
+      rule: { type: 'rainbow_order', minCount: 3, summary: 'Add in order: Red → Yellow → Green.' }
+    },
+    {
+      id: 'moongran', name: 'Moongran', color: '#e0d4f7', accent: '#f6e7c8', silhouette: 'elder',
+      patience: 75, basePay: 14, voicePitch: 210, hintIcon: '🌙', tipType: 'postcard',
+      catchphrase: 'The usual, dearie...', likeLine: 'Just how I remember it! Here is a postcard.', dislikeLine: 'Check the Almanac for my last bowl!',
+      rule: { type: 'match_last_bowl', summary: 'Same bowl as last visit (see Almanac).' }
+    },
+    {
+      id: 'squidling', name: 'Squidling', color: '#7b5ea7', accent: '#06d6a0', silhouette: 'squid',
+      patience: 58, basePay: 25, voicePitch: 340, hintIcon: '🦑3', tipType: 'dice_credits',
+      catchphrase: 'Mild spice, 3+ different toppings!', likeLine: 'Yum! Rolling my lucky tentacle!', dislikeLine: 'Keep Spice 0–1 and use 3+ different toppings!',
+      rule: { type: 'all', rules: [{ type: 'spice_max', value: 1 }, { type: 'unique_toppings_min', count: 3 }], summary: 'Spice 0–1 + 3 different toppings.' }
+    },
+    {
+      id: 'pyrox', name: 'Pyrox', color: '#ef476f', accent: '#ffd166', silhouette: 'lava',
+      patience: 52, basePay: 30, voicePitch: 140, hintIcon: '🌋5', tipType: 'bot_buff',
+      fixedBroth: 'comet_chili',
+      catchphrase: 'Comet Chili, Spice 5, Scorching!', likeLine: 'NOW THAT IS MAGMA! Sous-Bot is fired up!', dislikeLine: 'Must be Comet Chili + Spice 5 + Scorching!',
+      rule: { type: 'all', rules: [{ type: 'broth_is', value: 'comet_chili' }, { type: 'spice_exact', value: 5 }, { type: 'temp_in', values: ['scorching'] }], summary: 'Chili broth + Spice 5 + Scorching.' }
+    },
+    {
+      id: 'chrono', name: 'Chrono-Chelo', color: '#06d6a0', accent: '#ffd166', silhouette: 'turtle',
+      patience: 65, basePay: 26, voicePitch: 195, hintIcon: '⏳', tipType: 'extra_time',
+      catchphrase: 'Serve me fast for extra time!', likeLine: 'Right on time! +15s on the clock!', dislikeLine: 'My timeline is tangled!',
+      rule: { type: 'has_broth_and_noodles', summary: 'Any valid bowl—serve fast for +15s!' }
+    },
+    {
+      id: 'hivetwins', name: 'Hive Twins', color: '#ffd166', accent: '#118ab2', silhouette: 'twins',
+      patience: 75, basePay: 38, voicePitch: 370, hintIcon: '👯2', tipType: 'double_credits',
+      catchphrase: 'Two identical bowls, please.', likeLine: 'Perfect symmetry! Double tip!', dislikeLine: 'Both bowls must be IDENTICAL!',
+      rule: { type: 'twin_identical', summary: 'Serve 2 IDENTICAL bowls in a row.' }
+    },
+    {
+      id: 'whisperer', name: 'Whisperer', color: '#cddafd', accent: '#ffffff', silhouette: 'ghost',
+      patience: 62, basePay: 24, voicePitch: 490, hintIcon: '💡', tipType: 'recipe_card',
+      catchphrase: 'Shh... dim the lights (💡) first...', likeLine: 'So cozy in the dark... take this recipe card.', dislikeLine: 'Too bright! Tap 💡 (or L) to dim lights!',
+      rule: { type: 'lights_dimmed', summary: 'Dim the lights (💡 / L) before serving.' }
+    },
+    {
+      id: 'floater', name: 'Floater', color: '#ffafcc', accent: '#bde0fe', silhouette: 'floater',
+      patience: 60, basePay: 24, voicePitch: 310, hintIcon: '🚀', tipType: 'ingredients',
+      catchphrase: 'Send it up the 🚀 Tube!', likeLine: 'Caught it mid-air! Free stock for you!', dislikeLine: 'Tap 🚀 Tube before pressing Serve!',
+      rule: { type: 'via_tube', summary: 'Toggle 🚀 Tube ON before serving.' }
+    },
+    {
+      id: 'zorblax', name: 'Zorblax the Critic', color: '#5c4a3d', accent: '#ef476f', silhouette: 'critic',
+      patience: 55, basePay: 34, voicePitch: 160, hintIcon: '🧐', tipType: 'rep_stars',
+      catchphrase: 'Follow my special rule today.', likeLine: 'Exquisite! Five stars in the Gazette!', dislikeLine: 'Dreadful! Check my special rule!',
+      rule: { type: 'critic_dynamic', summary: 'Special rule changes each visit!' }
+    },
+    {
+      id: 'zorp', name: 'Landlord Zorp', color: '#52b788', accent: '#ffd166', silhouette: 'landlord',
+      patience: 60, basePay: 20, voicePitch: 150, hintIcon: '📜', tipType: 'rent_discount',
+      catchphrase: 'Keep it Warm or Hot for a rent break.', likeLine: 'Mmm... ◈15 off your rent!', dislikeLine: 'Make it Warm or Hot next time!',
+      rule: { type: 'temp_in', values: ['warm', 'hot'], summary: 'Temp: Warm or Hot (lowers rent!).' }
+    },
+    {
+      id: 'queen', name: 'Nebula Queen', color: '#9d4edd', accent: '#ffd166', silhouette: 'queen',
+      patience: 68, basePay: 60, voicePitch: 440, hintIcon: '👑', tipType: 'lucky_charm',
+      catchphrase: 'Perfect noodles, 3 toppings, no round ones.', likeLine: 'Magnificent! Accept our Lucky Charm!', dislikeLine: 'Needs Perfect noodles + 3 non-round toppings!',
       rule: {
         type: 'all',
-        rules: [
-          { type: 'topping_count_exact', count: 3 },
-          { type: 'doneness_is', value: 'perfect' }
-        ],
-        summary: 'EXACTLY 3 toppings and PERFECT noodle doneness.'
+        rules: [{ type: 'doneness_is', value: 'perfect' }, { type: 'unique_toppings_min', count: 3 }, { type: 'no_topping_tag', tag: 'round' }],
+        summary: 'VIP: Perfect noodles + 3 non-round toppings.'
       }
     }
+  ],
+
+  criticRules: [
+    { type: 'spice_exact', value: 0, text: 'Critic Rule: Spice 0.' },
+    { type: 'doneness_is', value: 'perfect', text: 'Critic Rule: Perfect noodles.' },
+    { type: 'temp_in', values: ['hot', 'scorching'], text: 'Critic Rule: Hot or Scorching.' },
+    { type: 'no_topping_tag', tag: 'round', text: 'Critic Rule: No round toppings.' }
+  ],
+
+  postcards: [
+    'Postcard #1: Crater Gardens of Luna-4',
+    'Postcard #2: Midnight Soup Ferry at Ring 7',
+    'Postcard #3: Uncle Ladle’s First Noodle Cart',
+    'Postcard #4: Comet Tail Tea House',
+    'Postcard #5: The Great Broth Festival'
+  ],
+
+  recipeCards: [
+    'Secret Card: Starlight Miso Glaze (+10% Tips)',
+    'Secret Card: Whispering Herb Oil (+5% Quality)',
+    'Secret Card: Nebula Umami Dust (+10% Tips)'
   ],
 
   districts: [
-    {
-      id: 'docking_bay',
-      name: 'Docking Bay Alley',
-      days: [1, 6],
-      rent: 120,
-      speciesPool: ['glorp', 'zeph', 'bolt9']
-    }
+    { id: 'docking_bay', name: 'Docking Bay Alley', days: [1, 6], rent: 120, speciesPool: ['glorp', 'zeph', 'bolt9'] },
+    { id: 'market_ring', name: 'Market Ring', days: [7, 12], rent: 180, speciesPool: ['glorp', 'zeph', 'bolt9', 'prismari', 'squidling', 'moongran', 'zorp'] },
+    { id: 'embassy_row', name: 'Embassy Row', days: [13, 18], rent: 240, speciesPool: ['prismari', 'squidling', 'pyrox', 'chrono', 'hivetwins', 'zorblax'] },
+    { id: 'lantern_quarter', name: 'Lantern Quarter', days: [19, 24], rent: 300, speciesPool: ['whisperer', 'floater', 'pyrox', 'chrono', 'zorblax'] },
+    { id: 'grand_concourse', name: 'The Grand Concourse', days: [25, 30], rent: 380, speciesPool: ['glorp', 'prismari', 'pyrox', 'hivetwins', 'whisperer', 'floater', 'queen'] }
   ],
 
-  // Stage 2: 11-Step Interactive Tutorial
+  // Updated Interactive Tutorial (aligned with Live Ticket Checklists & Simplified Recipes)
   tutorialSteps: [
     {
       id: 'ticket',
-      title: '1. Select the Order Ticket',
-      goal: 'Tap the Glorp’s ticket at the top (or press Q / E) to focus on their order.',
+      title: '1. Read the Order Ticket',
+      goal: 'Tap the Glorp’s ticket! Notice the live checklist pills (Broth, Noodles, Rule) that turn green as you cook.',
       target: '#ticketRail .ticket',
       keys: ['prevTicket', 'nextTicket'],
-      touchHint: 'Tap the paper ticket'
+      touchHint: 'Tap the Glorp ticket'
     },
     {
       id: 'broth',
-      title: '2. Pick a Broth',
-      goal: 'Choose Solar Miso broth for the Glorp’s bowl.',
+      title: '2. Pour the Broth',
+      goal: 'Tap Solar Miso (☀️) to check off the Broth pill on the ticket.',
       target: '#brothButtons .item-btn',
       keys: ['ing1'],
-      touchHint: 'Tap Miso button'
+      touchHint: 'Tap ☀️ Miso'
     },
     {
       id: 'temp',
-      title: '3. Chill the Broth',
-      goal: 'Glorps hate steam! Tap ❄ to set Temperature to Cool or Frozen.',
+      title: '3. Match the Alien Rule (Cold)',
+      goal: 'Glorps hate steam! Tap ❄ Cooler until Temp is Cool or Frozen—watch the Rule pill turn green!',
       target: '#btnTempDown',
       keys: [],
       touchHint: 'Tap ❄ Cooler'
@@ -243,38 +196,30 @@ const GAME_DATA = {
     {
       id: 'noodles',
       title: '4. Cook & Lift Noodles',
-      goal: 'Start Stardust Ramen, then press Lift when the pointer hits the green arc!',
+      goal: 'Tap Ramen (🍜), then hit LIFT NOW! (or Space) inside the green arc for Perfect noodles.',
       target: '#stationNoodle',
       keys: ['ing4', 'lift'],
       touchHint: 'Tap Ramen, then LIFT NOW!'
     },
     {
       id: 'toppings',
-      title: '5. Add a Topping',
-      goal: 'Tap or drag any topping from the shelf into the bowl.',
+      title: '5. Add a Topping (Color + Shape)',
+      goal: 'Each topping shows a color dot & shape (Long, Star, Round) for alien rules. Tap or drag any topping in!',
       target: '#stationToppings',
       keys: ['ing6'],
       touchHint: 'Tap or drag a topping'
     },
     {
-      id: 'spice',
-      title: '6. Adjust the Spice Dial',
-      goal: 'Tap + on the Spice Dial to add a kick of flavor.',
-      target: '#btnSpiceUp',
-      keys: [],
-      touchHint: 'Tap + Spice'
-    },
-    {
       id: 'serve',
-      title: '7. Serve the Bowl',
-      goal: 'Press Serve (or Enter) to slide the bowl to your guest!',
+      title: '6. All Green? Serve!',
+      goal: 'Your ticket checklist is green! Press Serve (or Enter) to deliver the bowl.',
       target: '#btnServe',
       keys: ['serve'],
       touchHint: 'Tap Serve'
     },
     {
       id: 'tip',
-      title: '8. Collect the Tip',
+      title: '7. Collect the Tip',
       goal: 'Tap the glowing Sparkle Coin tip left on the counter!',
       target: '#tipTray .tip-coin-btn',
       keys: [],
@@ -282,24 +227,24 @@ const GAME_DATA = {
     },
     {
       id: 'almanac',
-      title: '9. Open the Alien Almanac',
-      goal: 'Open the Almanac (📖 or Tab) to read the Glorp rule you just learned.',
+      title: '8. Check the Alien Almanac',
+      goal: 'Open the Almanac (📖 or Tab) anytime to see every species rule you have discovered.',
       target: '#btnAlmanacHud',
       keys: ['almanac'],
       touchHint: 'Tap 📖 Almanac'
     },
     {
       id: 'prep',
-      title: '10. Buy Stock in Prep',
-      goal: 'Buy a crate of Solar Miso stock to prepare for tomorrow’s rush.',
+      title: '9. Buy Stock in Prep',
+      goal: 'Grab a crate of Solar Miso stock to stay ready for tomorrow’s rush.',
       target: '#prepItems .prep-buy-stock',
       keys: [],
       touchHint: 'Tap Buy Stock'
     },
     {
       id: 'upgrade',
-      title: '11. Buy an Upgrade',
-      goal: 'Upgrade your Chiller Dial to make serving cold bowls even smoother!',
+      title: '10. Buy an Upgrade',
+      goal: 'Pick up the Frost-Boost Chiller upgrade to finish training!',
       target: '#prepItems .prep-buy-upgrade',
       keys: [],
       touchHint: 'Tap Buy Upgrade'

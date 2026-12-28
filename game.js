@@ -129,18 +129,49 @@ class AudioEngine {
 // 3. DATA-DRIVEN RULE ENGINE
 // ============================================================
 const RuleEngine = {
-  evaluate(rule, bowl) {
+  bowlsEqual(a, b) {
+    if (!a || !b) return false;
+    return a.brothId === b.brothId && a.tempId === b.tempId && a.noodleId === b.noodleId &&
+      a.spice === b.spice && a.toppings.join(',') === b.toppings.join(',');
+  },
+  evaluate(rule, bowl, ctx = {}) {
     if (!rule) return true;
     const tempObj = GAME_DATA.temperatures.find((t) => t.id === bowl.tempId);
     const toppingObjs = bowl.toppings.map((id) => GAME_DATA.toppings.find((t) => t.id === id)).filter(Boolean);
 
     switch (rule.type) {
-      case 'all': return rule.rules.every((r) => this.evaluate(r, bowl));
-      case 'any': return rule.rules.some((r) => this.evaluate(r, bowl));
+      case 'all': return rule.rules.every((r) => this.evaluate(r, bowl, ctx));
+      case 'any': return rule.rules.some((r) => this.evaluate(r, bowl, ctx));
       case 'temp_in': return rule.values.includes(bowl.tempId);
       case 'no_steam': return tempObj ? !tempObj.steam : true;
       case 'no_topping_tag': return !toppingObjs.some((t) => t.tags.includes(rule.tag) || t.shape === rule.tag);
       case 'topping_count_exact': return bowl.toppings.length === rule.count;
+      case 'unique_toppings_min': {
+        const unique = new Set(bowl.toppings);
+        return unique.size === bowl.toppings.length && unique.size >= rule.count;
+      }
+      case 'rainbow_order': {
+        if (toppingObjs.length < (rule.minCount || 3)) return false;
+        let lastIdx = -1;
+        for (const t of toppingObjs) {
+          const idx = GAME_DATA.rainbowOrder.indexOf(t.colorName);
+          if (idx === -1 || idx <= lastIdx) return false;
+          lastIdx = idx;
+        }
+        return true;
+      }
+      case 'match_last_bowl':
+        return !ctx.lastMoongranBowl || this.bowlsEqual(bowl, ctx.lastMoongranBowl);
+      case 'twin_identical':
+        return !ctx.twinFirstBowl || this.bowlsEqual(bowl, ctx.twinFirstBowl);
+      case 'lights_dimmed':
+        return !!ctx.lightsDim;
+      case 'via_tube':
+        return !!ctx.useTube;
+      case 'critic_dynamic':
+        return ctx.criticRule ? this.evaluate(ctx.criticRule, bowl, ctx) : true;
+      case 'has_broth_and_noodles':
+        return !!(bowl.brothId && bowl.noodleId);
       case 'doneness_is': return bowl.doneness === rule.value;
       case 'spice_max': return bowl.spice <= rule.value;
       case 'spice_exact': return bowl.spice === rule.value;
@@ -452,10 +483,21 @@ class SpaceNoodleGame {
     this.day = 1;
     this.dayTimer = DAY_DURATION;
     this.credits = 50;
+    this.gems = 0;
+    this.rentDiscount = 0;
     this.reputation = 2.0;
     this.lightsDim = false;
+    this.useTube = false;
     this.streak = 0;
+    this.botBuffTimer = 0;
+    this.luckyCharms = 0;
     this.discoveredSpecies = new Set();
+    this.tipHistory = {};
+    this.postcards = [];
+    this.recipeCards = [];
+    this.lastMoongranBowl = null;
+    this.almanacTab = 'species';
+    this.dayReviews = [];
     this.dayStats = this.emptyStats();
 
     // Bowl & Stations
@@ -578,8 +620,14 @@ class SpaceNoodleGame {
       const payload = {
         day: this.day,
         credits: this.credits,
+        gems: this.gems,
         reputation: this.reputation,
-        discoveredSpecies: [...this.discoveredSpecies]
+        discoveredSpecies: [...this.discoveredSpecies],
+        tipHistory: this.tipHistory,
+        postcards: this.postcards,
+        recipeCards: this.recipeCards,
+        lastMoongranBowl: this.lastMoongranBowl,
+        luckyCharms: this.luckyCharms
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       this.checkContinueButton();
@@ -594,7 +642,13 @@ class SpaceNoodleGame {
       this.day = data.day || 1;
       this.credits = data.credits ?? 50;
       this.reputation = data.reputation ?? 2.0;
+      this.gems = data.gems || 0;
       this.discoveredSpecies = new Set(data.discoveredSpecies || []);
+      this.tipHistory = data.tipHistory || {};
+      this.postcards = data.postcards || [];
+      this.recipeCards = data.recipeCards || [];
+      this.lastMoongranBowl = data.lastMoongranBowl || null;
+      this.luckyCharms = data.luckyCharms || 0;
       return true;
     } catch (_) {
       return false;
@@ -768,7 +822,7 @@ class SpaceNoodleGame {
       const btn = document.createElement('button');
       btn.className = 'item-btn';
       btn.dataset.id = t.id;
-      btn.innerHTML = `<span>${t.icon} ${t.short}</span><span class="item-tag">${t.shape}</span>`;
+      btn.innerHTML = `<span>${t.icon} ${t.short}</span><span class="item-tag"><span class="color-dot" style="background:${t.color}"></span>${t.shape}</span>`;
       btn.addEventListener('click', () => this.addTopping(t.id));
       btn.addEventListener('pointerdown', (e) => {
         this.dragTopping = { id: t.id, icon: t.icon, x: e.clientX, y: e.clientY };
@@ -785,6 +839,20 @@ class SpaceNoodleGame {
       this.bowl = this.createEmptyBowl();
       this.audio.playClick();
       this.refreshStationUI();
+    });
+    document.getElementById('btnTube')?.addEventListener('click', () => {
+      this.audio.init();
+      this.useTube = !this.useTube;
+      document.getElementById('btnTube')?.classList.toggle('active', this.useTube);
+      this.audio.playClick();
+    });
+    document.getElementById('tabAlmSpecies')?.addEventListener('click', () => {
+      this.almanacTab = 'species';
+      this.openAlmanac();
+    });
+    document.getElementById('tabAlmLoot')?.addEventListener('click', () => {
+      this.almanacTab = 'loot';
+      this.openAlmanac();
     });
     document.getElementById('btnServe').addEventListener('click', () => this.serveCurrentBowl());
   }
@@ -893,19 +961,45 @@ class SpaceNoodleGame {
   openAlmanac() {
     const list = document.getElementById('almanacList');
     list.innerHTML = '';
-    GAME_DATA.species.forEach((sp) => {
-      const known = this.discoveredSpecies.has(sp.id) || this.settings.relaxed;
-      const row = document.createElement('div');
-      row.className = 'almanac-entry';
-      row.innerHTML = `
-        <div>
-          <strong>${sp.name}</strong><br>
-          <span>${known ? sp.rule.summary : '??? (Serve a successful bowl to discover)'}</span>
-        </div>
-        <span style="font-size:22px;">${known ? sp.hintIcon : '❔'}</span>
-      `;
-      list.appendChild(row);
-    });
+    const tabSp = document.getElementById('tabAlmSpecies');
+    if (tabSp) {
+      tabSp.textContent = `Species (${this.discoveredSpecies.size}/${GAME_DATA.species.length})`;
+      tabSp.classList.toggle('active', this.almanacTab === 'species');
+    }
+    document.getElementById('tabAlmLoot')?.classList.toggle('active', this.almanacTab === 'loot');
+
+    if (this.almanacTab === 'species') {
+      GAME_DATA.species.forEach((sp) => {
+        const known = this.discoveredSpecies.has(sp.id) || this.settings.relaxed;
+        const tips = this.tipHistory[sp.id] || 0;
+        let extra = '';
+        if (sp.id === 'moongran' && this.lastMoongranBowl) {
+          extra = `<br><small>Last bowl: ${this.lastMoongranBowl.brothId}, ${this.lastMoongranBowl.noodleId}, ${this.lastMoongranBowl.tempId}, Spice ${this.lastMoongranBowl.spice}</small>`;
+        }
+        const row = document.createElement('div');
+        row.className = 'almanac-entry';
+        row.innerHTML = `
+          <div class="almanac-silhouette ${known ? '' : 'locked'}" style="background:${known ? sp.color : '#222'}">${known ? sp.hintIcon : '?'}</div>
+          <div style="flex:1">
+            <strong>${known ? sp.name : 'Undiscovered Species'}</strong> <small>(Tips: ${tips})</small><br>
+            <span>${known ? sp.rule.summary : 'Serve a successful bowl to record their rule.'}</span>${extra}
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    } else {
+      const items = [
+        `💎 Gems: ${this.gems} | 🍀 Lucky Charms: ${this.luckyCharms}`,
+        ...this.postcards.map((p) => '📮 ' + p),
+        ...this.recipeCards.map((r) => '📜 ' + r)
+      ];
+      items.forEach((txt) => {
+        const row = document.createElement('div');
+        row.className = 'almanac-entry';
+        row.textContent = txt;
+        list.appendChild(row);
+      });
+    }
     document.getElementById('almanacOverlay').classList.remove('hidden');
     this.tutorial.notifyAction('almanac');
   }
@@ -986,6 +1080,7 @@ class SpaceNoodleGame {
     this.state = 'service';
     this.dayTimer = DAY_DURATION;
     this.dayStats = this.emptyStats();
+    this.dayReviews = [];
     this.customers = [];
     this.pendingTips = [];
     this.selectedCustomerId = null;
@@ -1015,6 +1110,7 @@ class SpaceNoodleGame {
       <div class="receipt-row"><span>Alien Tips</span><b>◈ ${this.dayStats.tips}</b></div>
       <div class="receipt-row"><span>Total Credits</span><b>◈ ${this.credits}</b></div>
       <div class="receipt-row"><span>Reputation</span><b>★ ${this.reputation.toFixed(1)}</b></div>
+      ${this.dayReviews.length ? `<div class="review-box">“${this.dayReviews[this.dayReviews.length - 1]}”</div>` : ''}
     `;
     document.getElementById('receiptOverlay').classList.remove('hidden');
   }
@@ -1118,6 +1214,7 @@ class SpaceNoodleGame {
     document.getElementById('tempReadout').textContent = `${temp.icon} ${temp.label}`;
     document.getElementById('spiceReadout').textContent = `🌶 ${this.bowl.spice}`;
     document.getElementById('btnCookLift').textContent = this.noodleCooker.active ? 'LIFT NOW!' : 'Cook / Lift';
+    if (this.state === 'service') this.renderTickets();
   }
 
   // ----------------------------------------------------------
@@ -1133,8 +1230,11 @@ class SpaceNoodleGame {
     if (seat === -1) return;
 
     const sp = GAME_DATA.species[Math.floor(Math.random() * GAME_DATA.species.length)];
-    const wantBroth = GAME_DATA.broths[Math.floor(Math.random() * GAME_DATA.broths.length)];
+    const wantBroth = sp.fixedBroth
+      ? (GAME_DATA.broths.find((b) => b.id === sp.fixedBroth) || GAME_DATA.broths[0])
+      : GAME_DATA.broths[Math.floor(Math.random() * GAME_DATA.broths.length)];
     const wantNoodle = GAME_DATA.noodles[Math.floor(Math.random() * GAME_DATA.noodles.length)];
+    const criticRule = sp.id === 'zorblax' ? GAME_DATA.criticRules[Math.floor(Math.random() * GAME_DATA.criticRules.length)] : null;
 
     const cust = {
       id: this.nextCustomerId++,
@@ -1146,8 +1246,12 @@ class SpaceNoodleGame {
       maxPatience: sp.patience,
       arriveAnim: 0,
       mood: 'waiting',
-      reactionText: sp.catchphrase,
-      reactionTimer: 2.2
+      reactionText: criticRule ? criticRule.text : sp.catchphrase,
+      reactionTimer: 2.5,
+      ghostTimer: sp.id === 'chrono' ? 18 : 0,
+      bowlsNeeded: sp.id === 'hivetwins' ? 2 : 1,
+      twinFirstBowl: null,
+      criticRule
     };
     this.customers.push(cust);
     if (!this.selectedCustomerId) this.selectedCustomerId = cust.id;
@@ -1177,56 +1281,98 @@ class SpaceNoodleGame {
       return;
     }
 
-    const ruleOk = RuleEngine.evaluate(cust.species.rule, this.bowl);
+    const evalCtx = {
+      lightsDim: this.lightsDim,
+      useTube: this.useTube,
+      lastMoongranBowl: this.lastMoongranBowl,
+      twinFirstBowl: cust.twinFirstBowl,
+      criticRule: cust.criticRule
+    };
+    const ruleOk = RuleEngine.evaluate(cust.species.rule, this.bowl, evalCtx);
     const brothOk = this.bowl.brothId === cust.wantBroth.id;
     const noodleOk = this.bowl.noodleId === cust.wantNoodle.id;
     const donenessObj = GAME_DATA.doneness.find((d) => d.id === this.bowl.doneness) || { score: 50 };
+    const speedBonus = Math.round((cust.patience / cust.maxPatience) * 10);
+    const streakBonus = Math.min(10, this.streak * 2);
 
     let score = 0;
     if (ruleOk) score += 45;
-    if (brothOk) score += 15;
-    if (noodleOk) score += 15;
-    score += Math.round(donenessObj.score * 0.25);
+    if (brothOk) score += 12;
+    if (noodleOk) score += 12;
+    score += Math.round(donenessObj.score * 0.21) + speedBonus + streakBonus;
     score = Math.min(100, score);
+    const stars = Math.max(1, Math.min(5, Math.round(score / 20)));
 
     const seatX = this.getSeatX(cust.seat);
     const seatY = this.h * 0.44;
 
-    if (ruleOk && score >= 65) {
+    if (cust.species.id === 'hivetwins' && cust.bowlsNeeded === 2 && ruleOk) {
+      cust.twinFirstBowl = JSON.parse(JSON.stringify(this.bowl));
+      cust.bowlsNeeded = 1;
+      this.spawnPopup('1/2 Ready! Make an identical 2nd bowl!', seatX, seatY - 45, PALETTE.pink);
+      this.bowl = this.createEmptyBowl();
+      this.refreshStationUI();
+      this.renderTickets();
+      return;
+    }
+
+    if (ruleOk && score >= 60) {
       this.streak++;
       this.discoveredSpecies.add(cust.species.id);
+      this.tipHistory[cust.species.id] = (this.tipHistory[cust.species.id] || 0) + 1;
+      if (cust.species.id === 'moongran') {
+        this.lastMoongranBowl = JSON.parse(JSON.stringify(this.bowl));
+      }
+
       const basePay = cust.species.basePay;
-      let tip = Math.round(basePay * 0.25);
-
-      if (cust.species.tipStyle === 'sparkle_cold') tip = Math.round(basePay * 0.5);
-      else if (cust.species.tipStyle === 'speed') tip = Math.round(basePay * (cust.patience / cust.maxPatience) * 0.65);
-      else if (cust.species.tipStyle === 'perfectionist') tip = score >= 90 ? Math.round(basePay * 0.85) : 0;
-
       this.credits += basePay;
-      this.reputation = Math.min(5, this.reputation + 0.15);
+      const repGain = cust.species.id === 'zorblax' ? 0.45 : 0.15;
+      this.reputation = Math.min(5, this.reputation + repGain);
       this.dayStats.served++;
       if (score >= 90) this.dayStats.perfect++;
       this.dayStats.sales += basePay;
-      this.dayStats.repDelta += 0.15;
+      this.dayStats.repDelta += repGain;
+      this.dayReviews.push(`${cust.species.name} (${'★'.repeat(stars)}): ${cust.species.likeLine}`);
 
       this.audio.playTip();
-      this.spawnPopup(`+${basePay} ◈ (${score}%)`, seatX, seatY - 50, PALETTE.mint);
-      this.spawnPopup(cust.species.likeLine, seatX, seatY - 22, PALETTE.noodle);
+      this.spawnPopup(`${'★'.repeat(stars)} ${score}%  +${basePay} ◈`, seatX, seatY - 54, PALETTE.mint);
+      this.spawnPopup(cust.species.likeLine, seatX, seatY - 26, PALETTE.noodle);
 
-      if (tip > 0) {
-        this.pendingTips.push({ id: Date.now() + Math.random(), amount: tip, label: `✨ +${tip} ◈ Tip` });
+      let tipObj = { id: Date.now() + Math.random(), kind: 'credits', amount: Math.round(basePay * 0.3), label: `✨ +${Math.round(basePay * 0.3)} ◈` };
+      const tt = cust.species.tipType;
+      if (tt === 'sparkle_credits') tipObj = { ...tipObj, amount: Math.round(basePay * 0.5), label: `❄️ +${Math.round(basePay * 0.5)} ◈` };
+      else if (tt === 'speed_credits') { const a = Math.round(basePay * (cust.patience / cust.maxPatience) * 0.7); tipObj = { ...tipObj, amount: a, label: `💨 +${a} ◈` }; }
+      else if (tt === 'perfect_credits') { const a = score >= 90 ? Math.round(basePay * 0.9) : 0; tipObj = { ...tipObj, amount: a, label: `⚙️ +${a} ◈` }; }
+      else if (tt === 'gems') tipObj = { id: tipObj.id, kind: 'gems', amount: 2, label: '💎 +2 Gems' };
+      else if (tt === 'postcard') tipObj = { id: tipObj.id, kind: 'postcard', amount: 1, label: '📮 Postcard' };
+      else if (tt === 'dice_credits') { const mult = Math.floor(Math.random() * 4); tipObj = { ...tipObj, amount: mult * 8, label: `🎲 ${mult}x (+${mult * 8}◈)` }; }
+      else if (tt === 'bot_buff') tipObj = { id: tipObj.id, kind: 'bot_buff', amount: 30, label: '🔥 Sous-Bot Buff' };
+      else if (tt === 'extra_time') tipObj = { id: tipObj.id, kind: 'extra_time', amount: 15, label: '⏳ +15s Time' };
+      else if (tt === 'double_credits') tipObj = { ...tipObj, amount: basePay, label: `👯 +${basePay} ◈` };
+      else if (tt === 'recipe_card') tipObj = { id: tipObj.id, kind: 'recipe_card', amount: 1, label: '📜 Recipe Card' };
+      else if (tt === 'ingredients') tipObj = { id: tipObj.id, kind: 'credits', amount: 12, label: '📦 Free Stock (+12◈)' };
+      else if (tt === 'rep_stars') tipObj = { id: tipObj.id, kind: 'rep', amount: 0.3, label: '⭐ +0.3 Rep' };
+      else if (tt === 'rent_discount') tipObj = { id: tipObj.id, kind: 'rent', amount: 15, label: '📜 -15◈ Rent' };
+      else if (tt === 'lucky_charm') tipObj = { id: tipObj.id, kind: 'charm', amount: 1, label: '🍀 Lucky Charm' };
+
+      if (tipObj.amount > 0) {
+        this.pendingTips.push(tipObj);
         this.renderTipTray();
       }
       this.tutorial.notifyAction('serve');
     } else {
       this.streak = 0;
-      this.reputation = Math.max(1, this.reputation - 0.15);
-      this.dayStats.repDelta -= 0.15;
+      const repLoss = cust.species.id === 'zorblax' ? 0.35 : 0.15;
+      this.reputation = Math.max(1, this.reputation - repLoss);
+      this.dayStats.repDelta -= repLoss;
+      this.dayReviews.push(`${cust.species.name} (★): ${cust.species.dislikeLine}`);
       this.audio.playBad();
       const hint = !ruleOk ? `${cust.species.hintIcon} ${cust.species.dislikeLine}` : 'Not quite what I ordered!';
       this.spawnPopup(hint, seatX, seatY - 40, PALETTE.chili);
     }
 
+    this.useTube = false;
+    document.getElementById('btnTube')?.classList.remove('active');
     this.customers = this.customers.filter((c) => c.id !== cust.id);
     this.selectedCustomerId = this.customers[0]?.id || null;
     this.bowl = this.createEmptyBowl();
@@ -1239,10 +1385,25 @@ class SpaceNoodleGame {
     const idx = this.pendingTips.findIndex((t) => t.id === tipId);
     if (idx === -1) return;
     const tip = this.pendingTips.splice(idx, 1)[0];
-    this.credits += tip.amount;
-    this.dayStats.tips += tip.amount;
+    if (tip.kind === 'gems') this.gems += tip.amount;
+    else if (tip.kind === 'postcard') {
+      const card = GAME_DATA.postcards[this.postcards.length % GAME_DATA.postcards.length];
+      if (!this.postcards.includes(card)) this.postcards.push(card);
+      this.reputation = Math.min(5, this.reputation + 0.2);
+    } else if (tip.kind === 'recipe_card') {
+      const card = GAME_DATA.recipeCards[this.recipeCards.length % GAME_DATA.recipeCards.length];
+      if (!this.recipeCards.includes(card)) this.recipeCards.push(card);
+    } else if (tip.kind === 'extra_time') this.dayTimer += tip.amount;
+    else if (tip.kind === 'bot_buff') this.botBuffTimer += tip.amount;
+    else if (tip.kind === 'rep') this.reputation = Math.min(5, this.reputation + tip.amount);
+    else if (tip.kind === 'rent') this.rentDiscount += tip.amount;
+    else if (tip.kind === 'charm') this.luckyCharms += tip.amount;
+    else {
+      this.credits += tip.amount;
+      this.dayStats.tips += tip.amount;
+    }
     this.audio.playTip();
-    this.spawnPopup(`Collected +${tip.amount} ◈!`, this.w * 0.5, this.h * 0.42, PALETTE.noodle);
+    this.spawnPopup(`Collected ${tip.label}!`, this.w * 0.5, this.h * 0.42, PALETTE.noodle);
     this.renderTipTray();
     this.updateHUD();
     this.tutorial.notifyAction('tip');
@@ -1269,19 +1430,42 @@ class SpaceNoodleGame {
     const rail = document.getElementById('ticketRail');
     rail.innerHTML = '';
     this.customers.forEach((c) => {
+      const isSelected = c.id === this.selectedCustomerId;
       const div = document.createElement('div');
-      div.className = 'ticket' + (c.id === this.selectedCustomerId ? ' selected' : '');
+      div.className = 'ticket' + (isSelected ? ' selected' : '');
       const pct = Math.max(0, (c.patience / c.maxPatience) * 100);
-      const showHint = this.settings.relaxed || this.discoveredSpecies.has(c.species.id);
+      const showHint = this.settings.relaxed || this.tutorial.active || this.discoveredSpecies.has(c.species.id);
+
+      let checklistHtml = '';
+      if (isSelected) {
+        const brothOk = this.bowl.brothId === c.wantBroth.id;
+        const noodleOk = this.bowl.noodleId === c.wantNoodle.id;
+        const ruleOk = RuleEngine.evaluate(c.species.rule, this.bowl, {
+          lightsDim: this.lightsDim,
+          useTube: this.useTube,
+          lastMoongranBowl: this.lastMoongranBowl,
+          twinFirstBowl: c.twinFirstBowl,
+          criticRule: c.criticRule
+        });
+        checklistHtml = `
+          <div class="ticket-checklist">
+            <span class="chk-pill ${brothOk ? 'ok' : ''}">${brothOk ? '✓' : '○'} Broth</span>
+            <span class="chk-pill ${noodleOk ? 'ok' : ''}">${noodleOk ? '✓' : '○'} Noodle</span>
+            <span class="chk-pill ${ruleOk ? 'ok' : ''}">${ruleOk ? '✓' : '○'} Rule</span>
+          </div>
+        `;
+      }
+
+      const ruleText = c.criticRule ? c.criticRule.text : c.species.rule.summary;
       div.innerHTML = `
         <div class="ticket-head">
-          <span>${c.species.name}</span>
+          <span>${c.species.name}${c.bowlsNeeded === 2 ? ' (x2)' : ''}</span>
           <span>Seat ${c.seat + 1}</span>
         </div>
         <div class="ticket-body">
-          ${c.wantBroth.icon} ${c.wantBroth.short}<br>
-          ${c.wantNoodle.icon} ${c.wantNoodle.short}
-          ${showHint ? `<div class="ticket-hint">${c.species.hintIcon} ${c.species.rule.summary}</div>` : ''}
+          ${c.wantBroth.icon} ${c.wantBroth.short} &nbsp;•&nbsp; ${c.wantNoodle.icon} ${c.wantNoodle.short}
+          ${showHint ? `<div class="ticket-hint">${c.species.hintIcon} ${ruleText}</div>` : `<div class="ticket-hint">${c.species.hintIcon} Secret rule (serve to learn)</div>`}
+          ${checklistHtml}
         </div>
         ${this.settings.relaxed || this.tutorial.active ? '' : `<div class="patience-bar"><div class="patience-fill" style="width:${pct}%"></div></div>`}
       `;
@@ -1301,6 +1485,10 @@ class SpaceNoodleGame {
     document.getElementById('hudDay').textContent = this.tutorial.active ? 'Day 1 (Guide)' : `Day ${this.day}`;
     document.getElementById('hudClock').textContent = this.settings.relaxed ? 'Relaxed' : `${m}:${s}`;
     document.getElementById('hudCredits').textContent = `◈ ${this.credits}`;
+    const gemsEl = document.getElementById('hudGems');
+    if (gemsEl) gemsEl.textContent = `💎 ${this.gems}`;
+    const streakEl = document.getElementById('hudStreak');
+    if (streakEl) streakEl.textContent = `🔥 ${this.streak}`;
     document.getElementById('hudStars').textContent = `★ ${this.reputation.toFixed(1)}`;
     const daysToRent = 6 - ((this.day - 1) % 6);
     document.getElementById('hudRent').textContent = `Rent in ${daysToRent}d`;
