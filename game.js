@@ -661,6 +661,99 @@ class SpaceNoodleGame {
     return { brothId: null, tempId: 'warm', noodleId: null, doneness: null, toppings: [], spice: 0 };
   }
 
+  createEmptyCooker() {
+    return { active: false, noodleId: null, progress: 0, duration: 3.2, sweetStart: 0.56, sweetEnd: 0.78 };
+  }
+
+  resetAllBowls() {
+    this.activeBowlIdx = 0;
+    this.bowls = Array.from({ length: this.maxBowls }, () => this.createEmptyBowl());
+    this.noodleCookers = Array.from({ length: this.maxBowls }, () => this.createEmptyCooker());
+    this.renderBowlSlots();
+  }
+
+  initBowlSlotsUI() {
+    const bar = document.getElementById('bowlSlotsBar');
+    if (!bar) return;
+    bar.innerHTML = '';
+    for (let i = 0; i < this.maxBowls; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bowl-slot';
+      btn.dataset.slot = String(i);
+      btn.addEventListener('click', () => {
+        this.audio.init();
+        this.switchBowl(i);
+      });
+      bar.appendChild(btn);
+    }
+    this.renderBowlSlots();
+  }
+
+  switchBowl(idx) {
+    if (idx < 0 || idx >= this.maxBowls) return;
+    this.activeBowlIdx = idx;
+    this.audio.playClick();
+    this.refreshStationUI();
+    this.renderBowlSlots();
+    if (idx === 1) this.tutorial.notifyAction('switch_bowl');
+    if (this.tutorial.active) this.tutorial.updateHighlight();
+  }
+
+  renderBowlSlots() {
+    const bar = document.getElementById('bowlSlotsBar');
+    if (!bar) return;
+    const buttons = bar.querySelectorAll('.bowl-slot');
+    buttons.forEach((btn, i) => {
+      const b = this.bowls[i];
+      const c = this.noodleCookers[i];
+      if (!b || !c) return;
+
+      const isActive = i === this.activeBowlIdx;
+      const inSweet = c.active && c.progress >= c.sweetStart && c.progress <= c.sweetEnd;
+
+      const cls = 'bowl-slot' +
+        (isActive ? ' active' : '') +
+        (inSweet ? ' ready-lift' : (c.active ? ' cooking' : ''));
+
+      const icons = [];
+      if (b.brothId) {
+        const br = GAME_DATA.broths.find((x) => x.id === b.brothId);
+        if (br) icons.push(br.icon);
+      }
+      if (b.noodleId) icons.push('🍜');
+      if (b.toppings.length) icons.push('+' + b.toppings.length);
+
+      let statusText = '';
+      if (inSweet) statusText = 'LIFT!';
+      else if (c.active) statusText = '⏳' + Math.round(c.progress * 100) + '%';
+      else if (icons.length) statusText = icons.join('');
+      else statusText = 'Empty';
+
+      const keyHint = i === this.activeBowlIdx ? '<span class="slot-key">' + KEYS.switchBowl.toUpperCase() + '</span>' : '';
+      const html = '<span>Bowl ' + (i + 1) + '</span><span class="slot-status">' + statusText + '</span>' + keyHint;
+
+      if (btn._lastCls !== cls) {
+        btn.className = cls;
+        btn._lastCls = cls;
+      }
+      if (btn._lastHtml !== html) {
+        btn.innerHTML = html;
+        btn._lastHtml = html;
+      }
+    });
+  }
+
+  positionBowlBar() {
+    const bar = document.getElementById('bowlSlotsBar');
+    const st = document.getElementById('stationBar');
+    if (!bar || !st || st.classList.contains('hidden')) return;
+    const short = this.h < 540;
+    const stBottom = parseFloat(getComputedStyle(st).bottom) || (short ? 3 : 8);
+    const stH = st.offsetHeight || (short ? 76 : 140);
+    bar.style.bottom = (stBottom + stH + (short ? 3 : 6)) + 'px';
+  }
+
   createStarterStock() {
     const s = {};
     GAME_DATA.broths.forEach((b) => { s[b.id] = 8; });
@@ -1163,6 +1256,8 @@ class SpaceNoodleGame {
         this.cycleTicket(1);
       } else if (key.toLowerCase() === KEYS.wipe) {
         this.wipeSpills();
+      } else if (key.toLowerCase() === KEYS.switchBowl) {
+        this.switchBowl((this.activeBowlIdx + 1) % this.maxBowls);
       } else if (key.toLowerCase() === KEYS.lights) {
         this.lightsDim = !this.lightsDim;
       } else if (key.toLowerCase() === KEYS.fullscreen) {
@@ -1447,7 +1542,9 @@ class SpaceNoodleGame {
     document.getElementById('hud').classList.remove('hidden');
     document.getElementById('ticketRail').classList.remove('hidden');
     document.getElementById('stationBar').classList.remove('hidden');
+    document.getElementById('bowlSlotsBar')?.classList.remove('hidden');
 
+    this.positionBowlBar();
     this.refreshStationUI();
     this.renderTickets();
     this.renderTipTray();
@@ -1986,6 +2083,16 @@ class SpaceNoodleGame {
       botY: counterY - 2,
       catY: counterY - 2
     };
+  }
+
+  getBowlSlotPositions() {
+    const sl = this.getSceneLayout();
+    const spacing = sl.short ? Math.min(92, this.w * 0.21) : Math.min(185, this.w * 0.16);
+    return Array.from({ length: this.maxBowls }, (_, i) => ({
+      x: sl.bowlX + (i - 1) * spacing,
+      y: sl.bowlY + (i === this.activeBowlIdx ? 0 : (sl.short ? -3 : -6)),
+      scale: sl.bowlScale * (i === this.activeBowlIdx ? 1 : 0.72)
+    }));
   }
 
   getSeatX(seat) {
